@@ -202,13 +202,6 @@ h1, h2, .festive {
   font-family: 'Mountains of Christmas', cursive;
   letter-spacing: 1px;
 }
-/* Mountains of Christmas has no Vietnamese accents, so Vietnamese text uses Nunito instead. */
-:is(h1, h2, h3, .festive, .sign, .name, .ribbon):lang(vi) {
-  font-family: 'Nunito', sans-serif;
-  font-weight: 900;
-  letter-spacing: 0;
-}
-
 .lang-switch {
   display: inline-flex;
   background: #fff;
