@@ -1,18 +1,25 @@
+import { lang, t, onLangChange } from '/i18n.js';
+
 // `faces: 'left'` marks drawings that look sideways, so they get mirrored when walking right.
 export const MASCOTS = [
-  { id: 'penguin', name: 'Penguin', line: 'Noot noot! Merry Xmas!' },
-  { id: 'duck', name: 'Duck', line: 'Quack-mas cheer!', faces: 'left' },
-  { id: 'otter', name: 'Otter', line: 'Otterly festive!' },
-  { id: 'cat', name: 'Cat', line: 'Meowy Christmas!', faces: 'left' },
-  { id: 'clownfish', name: 'Clownfish', line: 'Just keep giving!', faces: 'left', swims: true },
-  { id: 'santa', name: 'Santa', line: 'Ho ho ho!' },
+  { id: 'penguin', name: 'Penguin' },
+  { id: 'duck', name: 'Duck', faces: 'left' },
+  { id: 'otter', name: 'Otter' },
+  { id: 'cat', name: 'Cat', faces: 'left' },
+  { id: 'clownfish', name: 'Clownfish', faces: 'left', swims: true },
+  { id: 'santa', name: 'Santa' },
+  { id: 'polarbear', name: 'Polar bear' },
 ];
 
 export const mascotUrl = (id) => `/img/mascots/${id}.svg`;
 
+onLangChange(() => {
+  for (const el of document.querySelectorAll('[data-mascot-line]')) el.textContent = t(`mascot.${el.dataset.mascotLine}`);
+});
+
 export function renderMascots(el) {
   el.innerHTML = MASCOTS.map(
-    (m) => `<div class="mascot" tabindex="0"><img src="${mascotUrl(m.id)}" alt="${m.name}"><span class="bubble">${m.line}</span></div>`,
+    (m) => `<div class="mascot" tabindex="0"><img src="${mascotUrl(m.id)}" alt="${m.name}"><span class="bubble" data-mascot-line="${m.id}">${t(`mascot.${m.id}`)}</span></div>`,
   ).join('');
   el.querySelectorAll('.mascot').forEach((m) =>
     m.addEventListener('click', () => {
@@ -105,7 +112,7 @@ function startWanderers() {
     el.className = `wanderer${m.swims ? ' swim' : ''}`;
     const size = m.swims ? 56 : Math.round(58 + Math.random() * 14);
     el.style.width = el.style.height = `${size}px`;
-    el.innerHTML = `<span class="flip"><img src="${mascotUrl(m.id)}" alt=""></span><span class="say">${m.line}</span>`;
+    el.innerHTML = `<span class="flip"><img src="${mascotUrl(m.id)}" alt=""></span><span class="say" data-mascot-line="${m.id}">${t(`mascot.${m.id}`)}</span>`;
     layer.append(el);
     return {
       m, el, size,
@@ -243,7 +250,7 @@ export function toast(msg, isError = false) {
 export async function api(url, { method = 'GET', body, headers = {} } = {}) {
   const res = await fetch(url, {
     method,
-    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
+    headers: { 'x-lang': lang, ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
     body: body ? JSON.stringify(body) : undefined,
     credentials: 'same-origin',
   });

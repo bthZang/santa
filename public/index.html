@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Secret Santa · North Pole Workshop</title>
+  <title data-i18n-title="home.title">Secret Santa · North Pole Workshop</title>
   <link rel="icon" href="/img/mascots/santa.svg">
   <link rel="stylesheet" href="/styles.css">
   <style>
@@ -22,41 +22,45 @@
 </head>
 <body>
   <main class="page">
+    <div class="lang-corner" id="lang"></div>
     <div class="mascots" id="mascots"></div>
-    <div class="ribbon">Merry Christmas</div>
-    <h1 class="title">Secret Santa</h1>
+    <div class="ribbon" lang="en">Merry Christmas</div>
+    <h1 class="title" lang="en">Secret Santa</h1>
     <p class="subtitle" id="event-name">North Pole Xmas Party</p>
 
     <section class="card narrow" id="email-step">
-      <h2 class="center">Junior Santa check-in</h2>
+      <h2 class="center" data-i18n="home.checkin">Junior Santa check-in</h2>
       <div id="msg"></div>
       <form id="email-form">
-        <label for="email" style="margin-top:0">Your email</label>
+        <label for="email" style="margin-top:0" data-i18n="home.email">Your email</label>
         <input id="email" type="email" required placeholder="you@example.com" autocomplete="email">
-        <p class="muted">Senior Santa will send your sealed secret mission here after you spin. Been here before? Just enter the same email.</p>
-        <button class="btn block" id="submit">Continue</button>
+        <p class="muted" data-i18n="home.emailHint"></p>
+        <button class="btn block" id="submit" data-i18n="home.continue">Continue</button>
       </form>
     </section>
 
     <section class="card hidden" id="char-step" style="max-width:640px;margin-inline:auto">
-      <h2 class="center">Which Santa are you?</h2>
-      <p class="center muted">Senior Santa already made the list. Tap your own name and photo. You only do this once.</p>
+      <h2 class="center" data-i18n="home.whoAreYou">Which Santa are you?</h2>
+      <p class="center muted" data-i18n="home.whoHint"></p>
       <div id="char-msg"></div>
       <div class="chars" id="chars"></div>
-      <p class="center"><button class="btn ghost small" id="back">Use a different email</button></p>
+      <p class="center"><button class="btn ghost small" id="back" data-i18n="home.otherEmail">Use a different email</button></p>
     </section>
 
     <section class="how">
-      <div><b>1</b>Enter your email and pick your character</div>
-      <div><b>2</b>Spin the Wheel of Giving to find your giftee</div>
-      <div><b>3</b>Get a sealed mission letter from Senior Santa</div>
+      <div><b>1</b><span data-i18n="home.step1"></span></div>
+      <div><b>2</b><span data-i18n="home.step2"></span></div>
+      <div><b>3</b><span data-i18n="home.step3"></span></div>
     </section>
 
-    <p class="center" style="margin-top:28px"><a class="link-light" href="/admin.html">Organizer page</a></p>
+    <p class="center" style="margin-top:28px"><a class="link-light" href="/admin.html" data-i18n="home.organizer">Organizer page</a></p>
   </main>
 
   <script type="module">
     import { renderMascots, startSnow, api, avatarEl } from '/common.js';
+    import { t, applyI18n, langSwitch, onLangChange } from '/i18n.js';
+    applyI18n();
+    document.getElementById('lang').append(langSwitch());
     renderMascots(document.getElementById('mascots'));
     startSnow();
 
@@ -71,7 +75,7 @@
     };
 
     if (new URLSearchParams(location.search).get('error') === 'expired') {
-      show($('msg'), 'That link has melted. Just enter your email below.', 'err');
+      show($('msg'), t('home.expired'), 'err');
     }
 
     api('/api/me').then(() => location.replace('/spin.html')).catch(() => {});
@@ -79,7 +83,11 @@
       $('event-name').textContent = [e.name, e.date].filter(Boolean).join(' · ');
     }).catch(() => {});
 
+    let shownChars = [];
+    onLangChange(() => renderChars(shownChars));
+
     function renderChars(chars) {
+      shownChars = chars;
       $('chars').replaceChildren(...chars.map((c) => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -90,7 +98,7 @@
         b.append(avatarEl(c), name);
         if (c.claimed) {
           const s = document.createElement('small');
-          s.textContent = 'already taken';
+          s.textContent = t('home.taken');
           b.append(s);
         }
         b.addEventListener('click', () => claim(c, b));
@@ -99,11 +107,11 @@
     }
 
     async function claim(c, btn) {
-      if (!confirm(`Are you ${c.name}? You cannot change this later.`)) return;
+      if (!confirm(t('home.confirm', { name: c.name }))) return;
       btn.disabled = true;
       try {
         const r = await api('/api/join', { method: 'POST', body: { email: $('email').value, characterId: c.id } });
-        if (r.needsCharacter) throw new Error('Something went wrong. Please try again.');
+        if (r.needsCharacter) throw new Error(t('home.error'));
         location.replace('/spin.html');
       } catch (err) {
         show($('char-msg'), err.message, 'err');
@@ -117,7 +125,7 @@
       e.preventDefault();
       const btn = $('submit');
       btn.disabled = true;
-      btn.textContent = 'Checking the list…';
+      btn.textContent = t('home.checking');
       try {
         const r = await api('/api/join', { method: 'POST', body: { email: $('email').value } });
         if (!r.needsCharacter) return location.replace('/spin.html');
@@ -129,7 +137,7 @@
         show($('msg'), err.message, 'err');
       }
       btn.disabled = false;
-      btn.textContent = 'Continue';
+      btn.textContent = t('home.continue');
     });
 
     $('back').addEventListener('click', () => {

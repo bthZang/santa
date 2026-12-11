@@ -1,4 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -6 126 126">
+  <style>
+    .eye { transform-box: fill-box; transform-origin: center; animation: blink 7s infinite; }
+    .open { animation: open 7s infinite; }
+    .happy { opacity: 0; animation: happy 7s infinite; }
+    @keyframes blink { 0%, 34%, 38%, 100% { transform: scaleY(1); } 36% { transform: scaleY(.1); } }
+    @keyframes open { 0%, 70%, 90%, 100% { opacity: 1; } 72%, 88% { opacity: 0; } }
+    @keyframes happy { 0%, 70%, 90%, 100% { opacity: 0; } 72%, 88% { opacity: 1; } }
+  </style>
   <ellipse cx="60" cy="116" rx="34" ry="4" fill="#000" opacity=".06"/>
   <ellipse cx="46" cy="110" rx="11" ry="6" fill="#ffc27a"/>
   <ellipse cx="74" cy="110" rx="11" ry="6" fill="#ffc27a"/>
@@ -9,17 +17,17 @@
   <path d="M38 88 Q60 100 82 88 L82 96 Q60 108 38 96Z" fill="#ee8f90"/>
   <rect x="66" y="92" width="11" height="17" rx="4" fill="#e27b7e" transform="rotate(-8 71 100)"/>
   <path d="M53 68 Q60 77 67 68 Q60 64.5 53 68Z" fill="#ffb36b"/>
-  <ellipse cx="48" cy="62" rx="4.6" ry="5.6" fill="#4a3b38"/>
-  <ellipse cx="72" cy="62" rx="4.6" ry="5.6" fill="#4a3b38"/>
-  <circle cx="49.6" cy="59.8" r="1.8" fill="#fff"/>
-  <circle cx="73.6" cy="59.8" r="1.8" fill="#fff"/>
+  <g class="open">
+    <g class="eye"><ellipse cx="48" cy="62" rx="4.6" ry="5.6" fill="#4a3b38"/><circle cx="49.6" cy="59.8" r="1.8" fill="#fff"/></g>
+    <g class="eye"><ellipse cx="72" cy="62" rx="4.6" ry="5.6" fill="#4a3b38"/><circle cx="73.6" cy="59.8" r="1.8" fill="#fff"/></g>
+  </g>
+  <path class="happy" d="M43 64 Q48 57 53 64 M67 64 Q72 57 77 64" fill="none" stroke="#4a3b38" stroke-width="2.8" stroke-linecap="round"/>
   <ellipse cx="40" cy="72" rx="6" ry="3.5" fill="#f7a8b0"/>
   <ellipse cx="80" cy="72" rx="6" ry="3.5" fill="#f7a8b0"/>
-  <g transform="translate(34 1) rotate(-6)">
-    <path d="M6 36 C10 14 28 2 50 6 C44 14 42 24 44 36 Z" fill="#ee8f90"/>
+  <g transform="translate(37 -1) rotate(-5 26 40) scale(.9)">
+    <path d="M6 37 C10 14 28 2 50 6 C44 14 42 24 44 37 Z" fill="#ee8f90"/>
     <path d="M30 8 C38 4 46 4 50 6 C46 11 44 17 43 24 C40 16 36 11 30 8Z" fill="#e27b7e"/>
-    <rect x="2" y="32" width="48" height="13" rx="6.5" fill="#fff"/>
-    <rect x="2" y="39" width="48" height="6" rx="3" fill="#f3e4e1"/>
-    <circle cx="51" cy="7" r="7" fill="#fff"/>
+    <path d="M1 37 Q26 29 51 37 L51 46 Q26 38 1 46Z" fill="#fff" stroke="#f3e4e1" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="51" cy="7" r="7" fill="#fff" stroke="#f3e4e1" stroke-width="1.5"/>
   </g>
 </svg>

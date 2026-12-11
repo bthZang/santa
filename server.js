@@ -1,7 +1,7 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import * as store from './lib/store.js';
-import { initMailer, sendLoginEmail, sendAssignmentEmail } from './lib/mailer.js';
+import { initMailer, sendLoginEmail, sendAssignmentEmail, sendWishUpdateEmail } from './lib/mailer.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'santa';
@@ -47,13 +47,53 @@ app.use(['/api', '/auth', '/m'], async (req, res, next) => {
   for (const m of ['json', 'send', 'redirect']) {
     const orig = res[m].bind(res);
     res[m] = (...args) => {
-      finish().then(() => orig(...args), (err) => { console.error('save failed:', err); res.status(500); orig({ error: 'Could not save, please try again.' }); });
+      finish().then(() => orig(...args), (err) => { console.error('save failed:', err); res.status(500); orig({ error: msg(req, 'saveFailed') }); });
       return res;
     };
   }
   res.on('close', finish);
   next();
 });
+
+// Messages players can see. Admin-only messages stay in English.
+const MESSAGES = {
+  vi: {
+    login: 'Bạn hãy đăng nhập lại bằng email của mình nhé.',
+    badEmail: 'Bạn nhập email hợp lệ để Santa Trưởng gửi thư nhiệm vụ nhé.',
+    nobody: 'Santa Trưởng chưa thêm ai vào danh sách. Bạn quay lại sau nhé!',
+    gone: 'Santa này không còn trong danh sách nữa.',
+    taken: '{name} đã được người khác chọn. Nếu đó thật sự là bạn, hãy nhờ Santa Trưởng giúp.',
+    notFound: 'Hmm, Santa Trưởng không tìm thấy email này trong danh sách.',
+    tooSoon: 'Link vừa được gửi rồi. Bạn đợi một phút rồi kiểm tra hòm thư (và mục Spam) nhé.',
+    mailBag: 'Tuần lộc làm rơi túi thư rồi. Bạn thử lại nhé.',
+    wheelClosed: 'Từ từ đã! Vòng quay sẽ mở khi có thêm một Santa nữa.',
+    wheelEmpty: 'Không còn ai trên vòng quay cho bạn. Bạn hỏi ban tổ chức nhé.',
+    spinFirst: 'Bạn quay vòng quay trước đã!',
+    saveFailed: 'Chưa lưu được, bạn thử lại nhé.',
+    tooLarge: 'Tệp tải lên quá lớn.',
+    oops: 'Xưởng quà đang trục trặc một chút, bạn thử lại nhé.',
+  },
+  en: {
+    login: 'Please log in again with your email.',
+    badEmail: 'Please enter a valid email so Senior Santa can send your mission.',
+    nobody: 'Senior Santa has not added anyone yet. Check back soon!',
+    gone: 'That Santa is not on the list anymore.',
+    taken: '{name} has already been picked by someone else. If that is really you, ask Senior Santa for help.',
+    notFound: "Hmm, Senior Santa can't find that email on the nice list.",
+    tooSoon: 'A link was just sent. Check your inbox (and spam) in a minute.',
+    mailBag: 'The reindeer dropped the mail bag. Please try again.',
+    wheelClosed: 'Hold your reindeer! The wheel opens once a second Santa joins.',
+    wheelEmpty: 'There is nobody left on the wheel for you. Ask the organizer for help.',
+    spinFirst: 'Spin the wheel first!',
+    saveFailed: 'Could not save, please try again.',
+    tooLarge: 'Upload too large.',
+    oops: 'Something went wrong in the workshop.',
+  },
+};
+const LANGS = Object.keys(MESSAGES);
+const headerLang = (req) => (LANGS.includes(req.headers['x-lang']) ? req.headers['x-lang'] : null);
+const langOf = (req) => headerLang(req) || req.user?.lang || 'vi';
+const msg = (req, key, vars = {}) => MESSAGES[langOf(req)][key].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 
 const db = () => store.get();
 const findById = (id) => db().participants.find((p) => p.id === id);
@@ -85,8 +125,13 @@ function pruneExpired() {
 function requireUser(req, res, next) {
   const s = db().sessions[cookies(req).sid];
   const user = s && s.exp > Date.now() && findById(s.pid);
-  if (!user) return res.status(401).json({ error: 'Please log in with your magic email link.' });
+  if (!user) return res.status(401).json({ error: msg(req, 'login') });
   req.user = user;
+  const lang = headerLang(req);
+  if (lang && user.lang !== lang) {
+    user.lang = lang;
+    store.save();
+  }
   next();
 }
 
@@ -149,12 +194,17 @@ function createMissionLink(giver) {
   return `${BASE_URL}/m/${token}`;
 }
 
+function currentMissionLink(giver) {
+  const found = Object.entries(db().missionLinks).find(([, v]) => v.pid === giver.id && v.receiverId === giver.receiverId);
+  return found ? `${BASE_URL}/m/${found[0]}` : createMissionLink(giver);
+}
+
 async function mailAssignment(giver, opts) {
   const link = createMissionLink(giver);
   giver.missionMail = 'sending';
   store.save();
   try {
-    await sendAssignmentEmail(giver, link, db().event, BASE_URL, opts);
+    giver.missionThread = await sendAssignmentEmail(giver, link, db().event, BASE_URL, opts);
   } catch (err) {
     giver.missionMail = 'failed';
     store.save();
@@ -165,24 +215,44 @@ async function mailAssignment(giver, opts) {
   store.save();
 }
 
+// Back-to-back edits are bundled into one email per this window.
+const WISH_NOTICE_GAP = 2 * 60 * 1000;
+
+async function mailWishUpdate(giver) {
+  await sendWishUpdateEmail(giver, currentMissionLink(giver), db().event, BASE_URL, giver.missionThread);
+  giver.wishNoticeAt = Date.now();
+  store.save();
+}
+
 // Serverless functions may stop right after responding, so letters are queued by /api/spin
 // and sent by a follow-up request (the spin page calls /api/mission-mail while the wheel turns).
 function queueMail(giver, opts = {}) {
-  db().mailQueue = db().mailQueue.filter((q) => q.pid !== giver.id);
+  db().mailQueue = db().mailQueue.filter((q) => q.pid !== giver.id || q.kind === 'wish');
   db().mailQueue.push({ pid: giver.id, updated: Boolean(opts.updated) });
   giver.missionMail = 'sending';
   store.save();
 }
 
+function queueWishNotice(giver) {
+  if (db().mailQueue.some((q) => q.pid === giver.id && q.kind === 'wish')) return;
+  db().mailQueue.push({ pid: giver.id, kind: 'wish', notBefore: (giver.wishNoticeAt || 0) + WISH_NOTICE_GAP });
+  store.save();
+}
+
 async function drainMail() {
-  const queue = db().mailQueue;
+  const now = Date.now();
+  const ready = (q) => !q.notBefore || q.notBefore <= now;
+  const queue = db().mailQueue.filter(ready);
   if (!queue.length) return;
-  db().mailQueue = [];
+  db().mailQueue = db().mailQueue.filter((q) => !ready(q));
   store.save();
   for (const q of queue) {
     const giver = findById(q.pid);
-    if (!giver?.receiverId) continue;
-    await mailAssignment(giver, { updated: q.updated }).catch((err) => console.error(`mission email to ${giver.email} failed:`, err.message));
+    if (!giver?.receiverId || !giver.email) continue;
+    // A fresh mission letter already shows the latest wishes.
+    if (q.kind === 'wish' && giver.missionMail !== 'sent') continue;
+    const send = q.kind === 'wish' ? mailWishUpdate(giver) : mailAssignment(giver, { updated: q.updated });
+    await send.catch((err) => console.error(`${q.kind || 'mission'} email to ${giver.email} failed:`, err.message));
   }
 }
 
@@ -203,21 +273,22 @@ function startSession(res, pid) {
 // Later visits: the email is already linked, so they go straight in.
 app.post('/api/join', (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
-  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Please enter a valid email so Senior Santa can send your mission.' });
+  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: msg(req, 'badEmail') });
 
   let p = db().participants.find((x) => x.email === email);
   if (!p) {
     const characterId = req.body?.characterId;
     if (!characterId) {
-      if (!db().participants.length) return res.status(409).json({ error: 'Senior Santa has not added anyone yet. Check back soon!' });
+      if (!db().participants.length) return res.status(409).json({ error: msg(req, 'nobody') });
       return res.json({ needsCharacter: true, characters: characters() });
     }
     p = findById(characterId);
-    if (!p) return res.status(404).json({ error: 'That Santa is not on the list anymore.' });
-    if (p.email) return res.status(409).json({ error: `${p.name} has already been picked by someone else. If that is really you, ask Senior Santa for help.` });
+    if (!p) return res.status(404).json({ error: msg(req, 'gone') });
+    if (p.email) return res.status(409).json({ error: msg(req, 'taken', { name: p.name }) });
     p.email = email;
     p.claimedAt = new Date().toISOString();
   }
+  p.lang = langOf(req);
   pruneExpired();
   startSession(res, p.id);
   store.save();
@@ -229,10 +300,10 @@ const lastLoginRequest = new Map();
 app.post('/api/login', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const p = db().participants.find((x) => x.email === email);
-  if (!p) return res.status(404).json({ error: "Hmm, Senior Santa can't find that email on the nice list." });
+  if (!p) return res.status(404).json({ error: msg(req, 'notFound') });
 
   const last = lastLoginRequest.get(p.id) || 0;
-  if (Date.now() - last < 60_000) return res.status(429).json({ error: 'A link was just sent. Check your inbox (and spam) in a minute.' });
+  if (Date.now() - last < 60_000) return res.status(429).json({ error: msg(req, 'tooSoon') });
   lastLoginRequest.set(p.id, Date.now());
 
   pruneExpired();
@@ -243,7 +314,7 @@ app.post('/api/login', async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     console.error('login email failed:', err);
-    res.status(502).json({ error: 'The reindeer dropped the mail bag. Please try again.' });
+    res.status(502).json({ error: msg(req, 'mailBag') });
   }
 });
 
@@ -268,7 +339,7 @@ app.get('/api/me', requireUser, async (req, res) => {
   const me = req.user;
   const wheel = wheelStatus();
   res.json({
-    me: { ...publicP(me), email: me.email, wishlist: me.wishlist || '' },
+    me: { ...publicP(me), email: me.email, wishlist: me.wishlist || '', wishPrompted: Boolean(me.wishPrompted || me.wishlist) },
     event: db().event,
     receiver: gifteeP(findById(me.receiverId)),
     mail: { status: me.missionMail || (me.receiverId ? 'sending' : null), to: me.email },
@@ -284,7 +355,7 @@ app.get('/api/me', requireUser, async (req, res) => {
 app.post('/api/spin', requireUser, (req, res) => {
   const me = req.user;
   if (me.receiverId) return res.json({ receiver: gifteeP(findById(me.receiverId)), already: true });
-  if (!wheelStatus().open) return res.status(409).json({ error: 'Hold your reindeer! The wheel opens once a second Santa joins.' });
+  if (!wheelStatus().open) return res.status(409).json({ error: msg(req, 'wheelClosed') });
 
   const candidates = candidatesFor(me.id);
   let reassigned = null;
@@ -294,7 +365,7 @@ app.post('/api/spin', requireUser, (req, res) => {
     me.receiverId = pool[crypto.randomInt(pool.length)].id;
   } else {
     reassigned = spliceIn(me);
-    if (!reassigned) return res.status(409).json({ error: 'There is nobody left on the wheel for you. Ask the organizer for help.' });
+    if (!reassigned) return res.status(409).json({ error: msg(req, 'wheelEmpty') });
   }
   const pick = findById(me.receiverId);
   me.spunAt = new Date().toISOString();
@@ -314,26 +385,37 @@ app.post('/api/mission-mail', requireUser, async (req, res) => {
 app.put('/api/wishlist', requireUser, (req, res) => {
   const lines = String(req.body?.wishlist ?? '').replace(/\r/g, '').split('\n').map((l) => l.trim().slice(0, 300));
   const wishlist = lines.filter(Boolean).slice(0, 20).join('\n');
-  req.user.wishlist = wishlist;
-  req.user.wishlistUpdatedAt = new Date().toISOString();
+  const me = req.user;
+  const changed = wishlist !== (me.wishlist || '');
+  me.wishlist = wishlist;
+  me.wishPrompted = true;
+  if (changed) me.wishlistUpdatedAt = new Date().toISOString();
+  const santa = changed && db().participants.find((p) => p.receiverId === me.id && p.email);
+  if (santa) queueWishNotice(santa);
   store.save();
-  res.json({ wishlist });
+  res.json({ wishlist, notified: Boolean(santa) });
+});
+
+app.post('/api/wishlist/skip', requireUser, (req, res) => {
+  req.user.wishPrompted = true;
+  store.save();
+  res.json({ ok: true });
 });
 
 app.post('/api/resend-mission', requireUser, async (req, res) => {
-  if (!req.user.receiverId) return res.status(400).json({ error: 'Spin the wheel first!' });
+  if (!req.user.receiverId) return res.status(400).json({ error: msg(req, 'spinFirst') });
   try {
     await mailAssignment(req.user);
     res.json({ ok: true });
   } catch (err) {
     console.error('mission email failed:', err);
-    res.status(502).json({ error: 'The reindeer dropped the mail bag. Please try again.' });
+    res.status(502).json({ error: msg(req, 'mailBag') });
   }
 });
 
 // ---------- Mission link (opened from the QR code in the letter) ----------
 
-const MASCOT_IDS = ['penguin', 'duck', 'otter', 'cat', 'clownfish', 'santa'];
+const MASCOT_IDS = ['penguin', 'duck', 'otter', 'cat', 'clownfish', 'santa', 'polarbear'];
 function mascotFor(id = '') {
   let h = 0;
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -342,8 +424,43 @@ function mascotFor(id = '') {
 const escHtml = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-function missionPage(title, body) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+const MISSION = {
+  vi: {
+    meltedTitle: 'Không tìm thấy nhiệm vụ',
+    melted: 'Link nhiệm vụ này đã tan như tuyết',
+    meltedText: 'Có thể nó đã được thay bằng một lá thư mới hơn. Bạn kiểm tra email mới nhất từ Santa Trưởng nhé.',
+    sealed: 'Nhiệm vụ niêm phong của {name}',
+    sealedText: 'Chỉ <b>{name}</b> mới được mở trang này. Nếu bạn không phải {name}, hãy đóng trang lại và đừng nhìn trộm nhé!',
+    open: 'Tôi là {name}, mở nhiệm vụ',
+    secretTitle: 'Nhiệm vụ bí mật của {name}',
+    heading: 'Santa Nhí {name}',
+    giftee: 'Người nhận quà bí mật của bạn là',
+    prepare: 'Hãy chuẩn bị một món quà thật ý nghĩa{budget} và giữ bí mật nhé!',
+    budget: ' (ngân sách: {budget})',
+    wish: 'Điều ước của {name}',
+    noWish: 'Chưa có điều ước nào. Lát nữa bạn xem lại trang này nhé, có thể {name} sẽ viết thêm!',
+  },
+  en: {
+    meltedTitle: 'Mission not found',
+    melted: 'This mission link has melted',
+    meltedText: 'It may have been replaced by a newer letter. Please check your latest email from Senior Santa.',
+    sealed: 'Sealed mission for {name}',
+    sealedText: 'Only <b>{name}</b> should open this. If you are not {name}, please close this page without peeking!',
+    open: 'I am {name}, open my mission',
+    secretTitle: 'Secret mission for {name}',
+    heading: 'Junior Santa {name}',
+    giftee: 'Your top-secret giftee is',
+    prepare: 'Prepare a thoughtful gift{budget} and keep it secret!',
+    budget: ' (budget: {budget})',
+    wish: "{name}'s wish list",
+    noWish: 'No wishes written yet. Check this page again later, {name} might add some!',
+  },
+};
+// Values are escaped; the templates themselves may contain markup.
+const mt = (lang, key, vars = {}) => MISSION[lang][key].replace(/\{(\w+)\}/g, (_, k) => (k === 'budget' ? vars[k] : escHtml(vars[k])) ?? '');
+
+function missionPage(title, body, lang = 'vi') {
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>${escHtml(title)}</title><link rel="icon" href="/img/mascots/santa.svg">
 <style>
@@ -369,14 +486,11 @@ function missionPage(title, body) {
 
 const linkify = (line) => escHtml(line).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
 
-function wishlistHtml(p) {
+function wishlistHtml(p, lang) {
   const items = (p.wishlist || '').split('\n').filter(Boolean);
-  if (!items.length) {
-    return `<div class="wish"><div class="label">${escHtml(p.name)}'s wish list</div>
-      <p class="muted">No wishes written yet. Check this page again later, ${escHtml(p.name)} might add some!</p></div>`;
-  }
-  return `<div class="wish"><div class="label">${escHtml(p.name)}'s wish list</div>
-    <ul>${items.map((l) => `<li>${linkify(l)}</li>`).join('')}</ul></div>`;
+  const label = `<div class="label">${mt(lang, 'wish', { name: p.name })}</div>`;
+  if (!items.length) return `<div class="wish">${label}<p class="muted">${mt(lang, 'noWish', { name: p.name })}</p></div>`;
+  return `<div class="wish">${label}<ul>${items.map((l) => `<li>${linkify(l)}</li>`).join('')}</ul></div>`;
 }
 
 function missionFor(token) {
@@ -386,31 +500,36 @@ function missionFor(token) {
   return receiver ? { giver, receiver } : null;
 }
 
-const MELTED = missionPage('Mission not found', `<h1>This mission link has melted</h1>
-  <p>It may have been replaced by a newer letter. Please check your latest email from Senior Santa.</p>`);
+const melted = (lang) => missionPage(mt(lang, 'meltedTitle'), `<h1>${mt(lang, 'melted')}</h1>
+  <p>${mt(lang, 'meltedText')}</p>`, lang);
+const pageLang = (giver) => (LANGS.includes(giver?.lang) ? giver.lang : 'vi');
 
 // Opening the link only shows a sealed cover, so a stray click (or a mail scanner) reveals nothing.
 // The giftee only appears after pressing the button, which sends a POST.
 app.get('/m/:token', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const m = missionFor(req.params.token);
-  if (!m) return res.status(404).send(MELTED);
-  res.send(missionPage(`Sealed mission for ${m.giver.name}`, `<h1>Sealed mission for ${escHtml(m.giver.name)}</h1>
-    <p>Only <b>${escHtml(m.giver.name)}</b> should open this. If you are not ${escHtml(m.giver.name)}, please close this page without peeking!</p>
-    <form method="post"><button class="open">I am ${escHtml(m.giver.name)}, open my mission</button></form>`));
+  if (!m) return res.status(404).send(melted('vi'));
+  const lang = pageLang(m.giver);
+  const name = { name: m.giver.name };
+  res.send(missionPage(MISSION[lang].sealed.replace('{name}', m.giver.name), `<h1>${mt(lang, 'sealed', name)}</h1>
+    <p>${mt(lang, 'sealedText', name)}</p>
+    <form method="post"><button class="open">${mt(lang, 'open', name)}</button></form>`, lang));
 });
 
 app.post('/m/:token', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const m = missionFor(req.params.token);
-  if (!m) return res.status(404).send(MELTED);
+  if (!m) return res.status(404).send(melted('vi'));
   const { giver, receiver } = m;
-  res.send(missionPage(`Secret mission for ${giver.name}`, `<h1>Junior Santa ${escHtml(giver.name)}</h1>
-    <div class="label">Your top-secret giftee is</div>
+  const lang = pageLang(giver);
+  const budget = db().event.budget ? mt(lang, 'budget', { budget: escHtml(db().event.budget) }) : '';
+  res.send(missionPage(MISSION[lang].secretTitle.replace('{name}', giver.name), `<h1>${mt(lang, 'heading', { name: giver.name })}</h1>
+    <div class="label">${mt(lang, 'giftee')}</div>
     <img class="pic" src="${escHtml(receiver.photo || mascotFor(receiver.id))}" alt="">
     <div class="name">${escHtml(receiver.name)}</div>
-    <p>Prepare a thoughtful gift${db().event.budget ? ` (budget: ${escHtml(db().event.budget)})` : ''} and keep it secret!</p>
-    ${wishlistHtml(receiver)}`));
+    <p>${mt(lang, 'prepare', { budget })}</p>
+    ${wishlistHtml(receiver, lang)}`, lang));
 });
 
 // ---------- Admin routes ----------
@@ -530,8 +649,11 @@ app.post('/api/admin/reset-draw', requireAdmin, (req, res) => {
     p.reassignedAt = null;
     p.missionEmailedAt = null;
     p.missionMail = null;
+    p.missionThread = null;
+    p.wishNoticeAt = null;
   }
   db().missionLinks = {};
+  db().mailQueue = [];
   store.save();
   res.json(adminState());
 });
@@ -539,7 +661,7 @@ app.post('/api/admin/reset-draw', requireAdmin, (req, res) => {
 app.use((err, req, res, _next) => {
   console.error(err);
   res.status(err.status || 500).json({
-    error: err.type === 'entity.too.large' ? 'Upload too large.' : err.status === 503 ? err.message : 'Something went wrong in the workshop.',
+    error: err.type === 'entity.too.large' ? msg(req, 'tooLarge') : err.status === 503 ? err.message : msg(req, 'oops'),
   });
 });
 

@@ -158,6 +158,32 @@ h1, h2, .festive {
   font-family: 'Mountains of Christmas', cursive;
   letter-spacing: 1px;
 }
+/* Mountains of Christmas has no Vietnamese accents, so Vietnamese text uses Nunito instead. */
+:is(h1, h2, h3, .festive, .sign, .name, .ribbon):lang(vi) {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 900;
+  letter-spacing: 0;
+}
+
+.lang-switch {
+  display: inline-flex;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+.lang-switch button {
+  border: 0;
+  background: none;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font: 900 13px 'Nunito', sans-serif;
+  color: var(--ink);
+  cursor: pointer;
+}
+.lang-switch button[aria-pressed='true'] { background: var(--green); color: #fff; }
+.lang-corner { position: absolute; top: 22px; right: 18px; z-index: 3; }
 
 .title {
   text-align: center;
@@ -197,6 +223,7 @@ h1, h2, .festive {
 .mascot:nth-child(4) { animation-delay: .9s; }
 .mascot:nth-child(5) { animation-delay: 1.2s; }
 .mascot:nth-child(6) { animation-delay: 1.5s; }
+.mascot:nth-child(7) { animation-delay: 1.8s; }
 .mascot img { width: 1.5em; height: 1.5em; display: block; }
 
 .mascot .bubble {

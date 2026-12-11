@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -6 126 126">
+  <style>
+    .eye { transform-box: fill-box; transform-origin: center; animation: blink 8.5s infinite; }
+    .open { animation: open 8.5s infinite; }
+    .happy { opacity: 0; animation: happy 8.5s infinite; }
+    @keyframes blink { 0%, 22%, 26%, 48%, 52%, 100% { transform: scaleY(1); } 24%, 50% { transform: scaleY(.1); } }
+    @keyframes open { 0%, 74%, 92%, 100% { opacity: 1; } 76%, 90% { opacity: 0; } }
+    @keyframes happy { 0%, 74%, 92%, 100% { opacity: 0; } 76%, 90% { opacity: 1; } }
+  </style>
+  <ellipse cx="60" cy="116" rx="36" ry="4" fill="#000" opacity=".06"/>
+  <ellipse cx="60" cy="100" rx="32" ry="17" fill="#f4f0ea" stroke="#e4ddd5" stroke-width="1.5"/>
+  <ellipse cx="45" cy="112" rx="9" ry="5.5" fill="#ebe4dc"/>
+  <ellipse cx="75" cy="112" rx="9" ry="5.5" fill="#ebe4dc"/>
+  <circle cx="31" cy="38" r="9.5" fill="#f4f0ea" stroke="#e4ddd5" stroke-width="1.5"/>
+  <circle cx="89" cy="38" r="9.5" fill="#f4f0ea" stroke="#e4ddd5" stroke-width="1.5"/>
+  <circle cx="31" cy="38" r="5" fill="#f7c0c4"/>
+  <circle cx="89" cy="38" r="5" fill="#f7c0c4"/>
+  <ellipse cx="60" cy="61" rx="34" ry="29" fill="#fcfaf7" stroke="#e4ddd5" stroke-width="1.5"/>
+  <ellipse cx="60" cy="72" rx="14" ry="10" fill="#f1ebe3"/>
+  <ellipse cx="60" cy="67.5" rx="5.6" ry="4" fill="#4a3b38"/>
+  <path d="M54 74 Q57 78 60 74 Q63 78 66 74" fill="none" stroke="#7a5a50" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M33 84 Q60 97 87 84 L87 93 Q60 106 33 93Z" fill="#9cc7e8"/>
+  <path d="M45 89 L46 97 M58 91 L58 99 M71 89 L70 97" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <rect x="70" y="89" width="12" height="19" rx="4" fill="#86b8de" transform="rotate(-10 76 98)"/>
+  <g class="open">
+    <g class="eye"><ellipse cx="47" cy="58" rx="4.6" ry="5.6" fill="#4a3b38"/><circle cx="48.6" cy="55.8" r="1.8" fill="#fff"/></g>
+    <g class="eye"><ellipse cx="73" cy="58" rx="4.6" ry="5.6" fill="#4a3b38"/><circle cx="74.6" cy="55.8" r="1.8" fill="#fff"/></g>
+  </g>
+  <path class="happy" d="M42 60 Q47 53 52 60 M68 60 Q73 53 78 60" fill="none" stroke="#4a3b38" stroke-width="2.8" stroke-linecap="round"/>
+  <ellipse cx="38" cy="69" rx="5.5" ry="3.2" fill="#f7a8b0"/>
+  <ellipse cx="82" cy="69" rx="5.5" ry="3.2" fill="#f7a8b0"/>
+  <g transform="translate(37 -3) rotate(5 26 40) scale(.88)">
+    <path d="M6 37 C10 14 28 2 50 6 C44 14 42 24 44 37 Z" fill="#ee8f90"/>
+    <path d="M30 8 C38 4 46 4 50 6 C46 11 44 17 43 24 C40 16 36 11 30 8Z" fill="#e27b7e"/>
+    <path d="M1 37 Q26 29 51 37 L51 46 Q26 38 1 46Z" fill="#fff" stroke="#f3e4e1" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="51" cy="7" r="7" fill="#fff" stroke="#f3e4e1" stroke-width="1.5"/>
+  </g>
+</svg>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Spin the Wheel of Giving · Secret Santa</title>
+  <title data-i18n-title="spin.title">Spin the Wheel of Giving · Secret Santa</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎡</text></svg>">
   <link rel="stylesheet" href="/styles.css">
   <style>
@@ -39,6 +39,20 @@
     .giftee-wish a { color: var(--rose-text); word-break: break-all; }
     .giftee-wish p { margin: 8px 0 0; text-align: center; }
     #wish-text { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.6; }
+    .wish-pop { position: relative; text-align: left !important; }
+    .wish-pop::after { display: none; }
+    .wish-pop > img, .wish-pop h2, #wish-intro { display: block; text-align: center; margin-inline: auto; }
+    .wish-pop .close { position: absolute; top: 14px; right: 16px; z-index: 2; width: 36px; height: 36px; border: 0; border-radius: 50%;
+      background: var(--green-soft); color: var(--mint-text); font: 900 22px/1 'Nunito', sans-serif; cursor: pointer; }
+    .wish-fab { position: fixed; right: 18px; bottom: 18px; z-index: 30; display: inline-flex; align-items: center; gap: 8px;
+      border: 3px solid #fff; border-radius: 999px; padding: 12px 18px; cursor: pointer;
+      background: linear-gradient(180deg, #f6b7b5, var(--red)); color: #fff; font: 900 16px 'Nunito', sans-serif;
+      box-shadow: 0 8px 22px rgba(212, 124, 126, .45); animation: fab-bob 2.6s ease-in-out infinite; }
+    .wish-fab:hover { filter: brightness(1.05); }
+    .wish-fab .badge { background: #fff; color: var(--rose-text); border-radius: 999px; padding: 1px 8px; font-size: 13px; }
+    .wish-fab .badge:empty { display: none; }
+    @keyframes fab-bob { 50% { transform: translateY(-4px); } }
+    @media (prefers-reduced-motion: reduce) { .wish-fab { animation: none; } }
     .mail-note { margin-top: 18px; padding: 12px 16px; border-radius: 14px; background: var(--green-soft); color: var(--mint-text); font-weight: 700; line-height: 1.5; }
     .mail-note.sending { background: #fff6e6; color: #a8792c; }
     .mail-note.failed { background: var(--red-soft); color: var(--rose-text); }
@@ -55,88 +69,104 @@
       <span id="me-avatar"></span>
       <div class="who"><span id="me-name">Junior Santa</span><small id="event-line"></small></div>
       <div class="spacer"></div>
-      <button class="btn ghost small" id="logout">Log out</button>
+      <span id="lang"></span>
+      <button class="btn ghost small" id="logout" data-i18n="spin.logout">Log out</button>
     </div>
 
     <div class="mascots" id="mascots" style="margin-top:18px"></div>
-    <div class="ribbon">Merry Christmas</div>
-    <h1 class="title" style="font-size:clamp(36px,7vw,62px)">The Wheel of Giving</h1>
+    <div class="ribbon" lang="en">Merry Christmas</div>
+    <h1 class="title" style="font-size:clamp(36px,7vw,62px)" data-i18n="spin.heading">The Wheel of Giving</h1>
 
     <section id="spin-view" class="stage hidden">
       <div class="wheel-wrap"><canvas id="wheel"></canvas></div>
       <div class="card side">
-        <h2>Ready, Junior Santa?</h2>
-        <p>Every Santa is on your wheel. Senior Santa's magic makes sure nobody gets two gifts and nobody gets forgotten, and only you will know who you got.</p>
+        <h2 data-i18n="spin.ready">Ready, Junior Santa?</h2>
+        <p data-i18n="spin.readyText"></p>
         <div class="muted"><span id="progress-text"></span></div>
         <div class="progress"><div id="progress-bar" style="width:0"></div></div>
         <p class="muted" id="left-text"></p>
-        <button class="btn block" id="spin-btn" style="font-size:22px;margin-top:10px">SPIN</button>
+        <button class="btn block" id="spin-btn" style="font-size:22px;margin-top:10px" data-i18n="spin.spin">SPIN</button>
         <div id="spin-msg"></div>
       </div>
     </section>
 
     <section id="result-view" class="card narrow result hidden" style="max-width:620px">
-      <h2>Your secret giftee</h2>
+      <h2 data-i18n="spin.yourGiftee">Your secret giftee</h2>
       <div id="result-avatar"></div>
       <div class="name" id="result-name"></div>
       <div class="letter">
         <div class="paper">
-          <div class="stamp">NORTH POLE</div>
-          <p class="greeting"><b>Dear Junior Santa <span id="letter-giver"></span>,</b></p>
-          <p>Welcome to <b id="letter-event"></b>! Senior Santa here. Your mission is to prepare a wonderful gift for <b id="letter-receiver"></b> and keep it a secret until the party. The penguins, ducks, otters, cats and clownfish are counting on you!</p>
+          <div class="stamp" data-i18n="spin.stamp">NORTH POLE</div>
+          <p class="greeting"><b id="letter-dear"></b></p>
+          <p id="letter-body"></p>
           <ul class="facts" id="facts"></ul>
-          <p class="sign">Ho ho ho, Senior Santa</p>
+          <p class="sign" data-i18n="spin.sign">Ho ho ho, Senior Santa</p>
         </div>
       </div>
       <div class="giftee-wish">
-        <h3 id="giftee-wish-title">Wish list</h3>
+        <h3 id="giftee-wish-title"></h3>
         <ul id="giftee-wish-list"></ul>
         <p class="muted hidden" id="giftee-wish-empty"></p>
       </div>
       <div class="mail-note hidden" id="mail-note"></div>
-      <p style="margin-top:12px"><button class="btn ghost small" id="resend">Resend my mission email</button></p>
+      <p style="margin-top:12px"><button class="btn ghost small" id="resend" data-i18n="spin.resend">Resend my mission email</button></p>
     </section>
 
     <section id="wait-view" class="card narrow center hidden" style="max-width:620px">
-      <h2>Waiting for one more Santa</h2>
-      <p id="wait-text"></p>
+      <h2 data-i18n="spin.waitTitle">Waiting for one more Santa</h2>
+      <p id="wait-text" data-i18n="spin.waitText"></p>
       <div class="progress"><div id="wait-bar" style="width:0"></div></div>
       <div id="joined-list" class="joined"></div>
-      <p class="muted">This page updates by itself. Your wheel appears by itself as soon as it is ready.</p>
+      <p class="muted" data-i18n="spin.waitHint"></p>
     </section>
 
     <section id="empty-view" class="card narrow center hidden">
       <img src="/img/mascots/penguin.svg" alt="" width="110" height="110">
-      <h2>The wheel is empty</h2>
-      <p id="empty-text">There is nobody left on the wheel for you right now. Please ask the organizer.</p>
-    </section>
-    <section id="wish-card" class="card narrow hidden" style="max-width:620px">
-      <h2>My wish list</h2>
-      <p class="muted">Help your Secret Santa out! Write one wish per line. Links to shops are welcome. Only your Secret Santa will see this, and you can change it any time.</p>
-      <textarea id="wish-text" rows="5" maxlength="4000" placeholder="Warm fluffy socks&#10;A book about cats&#10;https://shopee.vn/..."></textarea>
-      <div class="row" style="margin-top:12px">
-        <span class="muted" id="wish-status"></span>
-        <div class="spacer"></div>
-        <button class="btn green small" id="wish-save">Save my wish list</button>
-      </div>
+      <h2 data-i18n="spin.emptyTitle">The wheel is empty</h2>
+      <p id="empty-text"></p>
     </section>
   </main>
 
+  <button class="wish-fab hidden" id="wish-fab" type="button">
+    <span aria-hidden="true">🎁</span><span data-i18n="spin.wishFab"></span><span class="badge" id="wish-badge"></span>
+  </button>
+
+  <div id="wish-modal" class="modal hidden">
+    <div class="card wish-pop" role="dialog" aria-modal="true" aria-labelledby="wish-title">
+      <button class="close hidden" id="wish-close" type="button" aria-label="Close">×</button>
+      <div id="wish-lang" style="position:absolute;top:12px;left:14px"></div>
+      <img src="/img/mascots/polarbear.svg" alt="" width="86" height="86">
+      <h2 id="wish-title" data-i18n="spin.wishTitle">My wish list</h2>
+      <p class="muted" id="wish-intro"></p>
+      <textarea id="wish-text" rows="6" maxlength="4000" data-i18n-ph="spin.wishPlaceholder"></textarea>
+      <div class="row" style="margin-top:12px">
+        <span class="muted" id="wish-status"></span>
+        <div class="spacer"></div>
+        <button class="btn ghost small hidden" id="wish-skip" type="button" data-i18n="spin.wishSkip"></button>
+        <button class="btn green small" id="wish-save" type="button" data-i18n="spin.wishSave">Save my wish list</button>
+      </div>
+    </div>
+  </div>
+
   <div id="reveal" class="modal hidden">
     <div class="card">
-      <div class="festive" style="font-size:34px;color:var(--rose-text)">Ho ho ho!</div>
-      <p>The wheel has spoken. You are the Secret Santa for…</p>
+      <div class="festive" style="font-size:34px;color:var(--rose-text)" lang="en">Ho ho ho!</div>
+      <p data-i18n="spin.spoken"></p>
       <div id="reveal-avatar"></div>
       <div class="festive" id="reveal-name" style="font-size:48px;color:var(--mint-text);margin:6px 0"></div>
       <div class="mail-note hidden" id="reveal-mail" style="margin-bottom:16px"></div>
-      <button class="btn green" id="reveal-ok">Accept my mission</button>
+      <button class="btn green" id="reveal-ok" data-i18n="spin.accept">Accept my mission</button>
     </div>
   </div>
 
   <script type="module">
     import { renderMascots, startSnow, api, avatarEl, confetti, toast } from '/common.js';
+    import { t, tHtml, applyI18n, langSwitch, onLangChange } from '/i18n.js';
     import { Wheel } from '/wheel.js';
 
+    applyI18n();
+    document.getElementById('lang').append(langSwitch());
+    document.getElementById('wish-lang').append(langSwitch());
     renderMascots(document.getElementById('mascots'));
     startSnow();
 
@@ -146,7 +176,7 @@
     let spinning = false;
 
     function renderProgress(p) {
-      $('progress-text').textContent = `${p.done} of ${p.total} Santas have spun`;
+      $('progress-text').textContent = t('spin.progress', p);
       $('progress-bar').style.width = `${p.total ? (p.done / p.total) * 100 : 0}%`;
     }
 
@@ -158,29 +188,22 @@
       const ev = state.event;
       $('result-avatar').replaceChildren(avatarEl(receiver, 'big'));
       $('result-name').textContent = receiver.name;
-      $('letter-giver').textContent = state.me.name;
-      $('letter-event').textContent = ev.name;
-      $('letter-receiver').textContent = receiver.name;
-      const facts = [
-        ev.date && `<b>When:</b> `, ev.date,
-        ev.location && `<b>Where:</b> `, ev.location,
-        ev.budget && `<b>Budget:</b> `, ev.budget,
-        ev.note && `<b>Note:</b> `, ev.note,
-      ];
-      $('facts').replaceChildren();
-      for (let i = 0; i < facts.length; i += 2) {
-        if (!facts[i]) continue;
+      $('letter-dear').textContent = t('spin.dear', { name: state.me.name });
+      $('letter-body').innerHTML = tHtml('spin.letter', { event: ev.name, receiver: receiver.name });
+      const facts = [['spin.when', ev.date], ['spin.where', ev.location], ['spin.budget', ev.budget], ['spin.note', ev.note]];
+      $('facts').replaceChildren(...facts.filter(([, v]) => v).map(([key, v]) => {
         const li = document.createElement('li');
-        li.innerHTML = facts[i];
-        li.append(facts[i + 1]);
-        $('facts').append(li);
-      }
+        const b = document.createElement('b');
+        b.textContent = `${t(key)} `;
+        li.append(b, v);
+        return li;
+      }));
       renderGifteeWish(receiver);
       showOnly('result-view');
     }
 
     function renderGifteeWish(receiver) {
-      $('giftee-wish-title').textContent = `${receiver.name}'s wish list`;
+      $('giftee-wish-title').textContent = t('spin.gifteeWish', { name: receiver.name });
       const items = (receiver.wishlist || '').split('\n').filter(Boolean);
       $('giftee-wish-list').replaceChildren(...items.map((line) => {
         const li = document.createElement('li');
@@ -198,28 +221,74 @@
         li.append(line.slice(last));
         return li;
       }));
-      $('giftee-wish-empty').textContent = `${receiver.name} has not written any wishes yet. This page updates by itself when they do!`;
+      $('giftee-wish-empty').textContent = t('spin.gifteeWishEmpty', { name: receiver.name });
       $('giftee-wish-empty').classList.toggle('hidden', items.length > 0);
     }
 
+    // Everyone has to either write wishes or choose "later" once; after that the floating button reopens the popup.
     let wishDirty = false;
+    const wishOpen = () => !$('wish-modal').classList.contains('hidden');
+    const wishCount = () => (state.me.wishlist || '').split('\n').filter(Boolean).length;
+
     function fillMyWish() {
-      $('wish-card').classList.remove('hidden');
-      if (!wishDirty && document.activeElement !== $('wish-text')) $('wish-text').value = state.me.wishlist || '';
+      $('wish-fab').classList.remove('hidden');
+      $('wish-badge').textContent = wishCount() || '!';
+      if (!state.me.wishPrompted && !wishOpen() && $('reveal').classList.contains('hidden')) openWish();
     }
+
+    function openWish() {
+      const first = !state.me.wishPrompted;
+      if (!wishDirty) $('wish-text').value = state.me.wishlist || '';
+      $('wish-intro').textContent = t(first ? 'spin.wishFirst' : 'spin.wishHint');
+      $('wish-skip').classList.toggle('hidden', !first);
+      $('wish-close').classList.toggle('hidden', first);
+      $('wish-status').textContent = '';
+      $('wish-modal').classList.remove('hidden');
+      $('wish-text').focus();
+    }
+
+    function closeWish() {
+      if (!state.me.wishPrompted) return;
+      $('wish-modal').classList.add('hidden');
+    }
+
+    $('wish-fab').addEventListener('click', openWish);
+    $('wish-close').addEventListener('click', closeWish);
+    $('wish-modal').addEventListener('click', (e) => { if (e.target === $('wish-modal')) closeWish(); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && wishOpen()) closeWish(); });
+
     $('wish-text').addEventListener('input', () => {
       wishDirty = true;
-      $('wish-status').textContent = 'Not saved yet';
+      $('wish-status').textContent = t('spin.wishUnsaved');
     });
+
+    $('wish-skip').addEventListener('click', async () => {
+      $('wish-skip').disabled = true;
+      try {
+        await api('/api/wishlist/skip', { method: 'POST' });
+        state.me.wishPrompted = true;
+        closeWish();
+        toast(t('spin.wishLater'));
+        fillMyWish();
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        $('wish-skip').disabled = false;
+      }
+    });
+
     $('wish-save').addEventListener('click', async () => {
       $('wish-save').disabled = true;
       try {
-        const { wishlist } = await api('/api/wishlist', { method: 'PUT', body: { wishlist: $('wish-text').value } });
+        const { wishlist, notified } = await api('/api/wishlist', { method: 'PUT', body: { wishlist: $('wish-text').value } });
         state.me.wishlist = wishlist;
+        state.me.wishPrompted = true;
         $('wish-text').value = wishlist;
         wishDirty = false;
-        $('wish-status').textContent = 'Saved! Your Secret Santa can see it now.';
-        toast('Wish list saved!');
+        closeWish();
+        fillMyWish();
+        toast(t(notified ? 'spin.wishToastNotified' : 'spin.wishToast'));
+        if (notified) api('/api/mission-mail', { method: 'POST' }).catch(() => {});
       } catch (err) {
         toast(err.message, true);
       } finally {
@@ -227,14 +296,12 @@
       }
     });
 
+    let lastMail = null;
     function renderMail(mail) {
       if (!mail?.status) return;
-      const to = mail.to;
-      const text = {
-        sending: `Senior Santa is sending your sealed mission letter to ${to}…`,
-        sent: `Your mission letter has been sent! Please check your inbox at ${to} (and the Spam folder, just in case).`,
-        failed: `The reindeer could not deliver your letter to ${to}. Please press "Resend my mission email".`,
-      }[mail.status];
+      lastMail = mail;
+      const key = { sending: 'spin.mailSending', sent: 'spin.mailSent', failed: 'spin.mailFailed' }[mail.status];
+      const text = t(key, { to: mail.to });
       for (const el of [$('mail-note'), $('reveal-mail')]) {
         el.textContent = text;
         el.className = `mail-note ${mail.status}`;
@@ -264,7 +331,7 @@
         return;
       }
       $('me-avatar').replaceChildren(avatarEl(state.me));
-      $('me-name').textContent = `Junior Santa ${state.me.name}`;
+      $('me-name').textContent = t('spin.junior', { name: state.me.name });
       $('event-line').textContent = [state.event.name, state.event.date].filter(Boolean).join(' · ');
       renderProgress(state.progress);
       fillMyWish();
@@ -274,7 +341,6 @@
         return watchMail(state.mail);
       }
       if (!state.wheel.open) {
-        $('wait-text').textContent = 'Senior Santa needs at least 2 Santas on the list. The wheel opens as soon as one more is added.';
         $('wait-bar').parentElement.classList.add('hidden');
         $('joined-list').replaceChildren(...state.joined.map((p) => {
           const fig = document.createElement('figure');
@@ -286,22 +352,21 @@
         return showOnly('wait-view');
       }
       if (!state.candidates.length) {
-        $('empty-text').textContent = state.progress.total < 2
-          ? 'The organizer has not added enough Santas yet. Check back soon!'
-          : 'There is nobody left on the wheel for you right now. Please ask the organizer.';
+        $('empty-text').textContent = t(state.progress.total < 2 ? 'spin.emptyFew' : 'spin.emptyNone');
         return showOnly('empty-view');
       }
       wheel.setItems(state.candidates);
-      $('left-text').textContent = `${state.candidates.length} ${state.candidates.length === 1 ? 'person' : 'people'} on your wheel`;
+      $('left-text').textContent = t('spin.onWheel', { n: state.candidates.length });
       showOnly('spin-view');
       wheel.resize();
     }
 
     $('spin-btn').addEventListener('click', async () => {
       if (spinning) return;
+      if (!state.me.wishPrompted) return openWish();
       spinning = true;
       $('spin-btn').disabled = true;
-      $('spin-btn').textContent = 'Spinning…';
+      $('spin-btn').textContent = t('spin.spinning');
       try {
         const { receiver, progress, mail } = await api('/api/spin', { method: 'POST' });
         watchMail(mail);
@@ -317,7 +382,7 @@
       } catch (err) {
         toast(err.message, true);
         $('spin-btn').disabled = false;
-        $('spin-btn').textContent = 'SPIN';
+        $('spin-btn').textContent = t('spin.spin');
         spinning = false;
         load();
       }
@@ -333,7 +398,7 @@
       try {
         await api('/api/resend-mission', { method: 'POST' });
         renderMail({ status: 'sent', to: state.me.email });
-        toast('Mission letter sent again!');
+        toast(t('spin.resent'));
       } catch (err) {
         toast(err.message, true);
       } finally {
@@ -344,6 +409,14 @@
     $('logout').addEventListener('click', async () => {
       await api('/api/logout', { method: 'POST' }).catch(() => {});
       location.replace('/');
+    });
+
+    // Reloading also tells the server the new language, so the next letter uses it.
+    onLangChange(() => {
+      $('wish-status').textContent = '';
+      if (state && wishOpen()) $('wish-intro').textContent = t(state.me.wishPrompted ? 'spin.wishHint' : 'spin.wishFirst');
+      if (lastMail) renderMail(lastMail);
+      if (!spinning) load();
     });
 
     setInterval(() => { if (!spinning && state && !state.receiver) load(); }, 5000);
