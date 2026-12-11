@@ -106,12 +106,10 @@ body::after {
 
 /* The duck's snowball arm, the snowball, and the dizzy stars of whoever gets hit. */
 .wanderer .flip { position: relative; }
-.wanderer .arm { position: absolute; left: 68%; top: 64%; width: 40%; height: 16%; transform-origin: 6% 50%;
-  transform: rotate(-40deg); animation: arm-wave 1.4s ease-in-out infinite; }
+.wanderer .arm { position: absolute; left: 70%; top: 66%; width: 36%; height: 15%; transform-origin: 6% 50%;
+  transform: rotate(-40deg); opacity: 0; pointer-events: none; }
 .wanderer .arm svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.wanderer.empty .arm .ball { opacity: 0; }
-.wanderer.throwing .arm { animation: arm-windmill .65s cubic-bezier(.5, 0, .7, 1) forwards; }
-@keyframes arm-wave { 50% { transform: rotate(-55deg); } }
+.wanderer.throwing .arm { opacity: 1; animation: arm-windmill .65s cubic-bezier(.5, 0, .7, 1) forwards; }
 @keyframes arm-windmill { from { transform: rotate(-40deg); } to { transform: rotate(-760deg); } }
 .wanderers .snowball { position: absolute; left: 0; bottom: 0; width: 14px; height: 14px; border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #fff 55%, #dbe9f3); box-shadow: 0 2px 4px rgba(90, 110, 130, .25); pointer-events: none; }
@@ -120,8 +118,9 @@ body::after {
 @keyframes splat { to { opacity: 0; scale: .4; translate: calc((var(--r, .5) - .5) * 30px) 14px; } }
 .wanderer .stars { position: absolute; left: 50%; top: -4px; width: 46px; height: 46px; margin-left: -23px;
   transform: scaleY(.38); opacity: 0; transition: opacity .2s; pointer-events: none; }
-.wanderer .stars i { position: absolute; left: 50%; top: 50%; margin: -8px 0 0 -6px; font: normal 14px/16px sans-serif; color: #f5c84c;
-  text-shadow: 0 0 4px rgba(255, 220, 120, .9); }
+.wanderer .stars i { position: absolute; left: 50%; top: 50%; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px;
+  filter: drop-shadow(0 1px 1.5px rgba(200, 150, 60, .35)); }
+.wanderer .stars svg { display: block; width: 100%; height: 100%; }
 .wanderer.dizzy .stars { opacity: 1; }
 .wanderer.dizzy .stars i { animation: orbit 1s linear infinite; }
 .wanderer.dizzy .stars i:nth-child(2) { animation-delay: -.33s; }

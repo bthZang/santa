@@ -103,6 +103,30 @@ export function startSnow() {
   startWanderers();
 }
 
+const DIZZY_STAR = '<i><svg viewBox="0 0 24 24"><path d="M12 2.8l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z" fill="#ffe08a" stroke="#f3c069" stroke-width="1.8" stroke-linejoin="round"/></svg></i>';
+
+// A copy of a mascot drawing with spiral eyes, built from the eye positions in its SVG.
+const dizzyUrls = new Map();
+function dizzyUrl(id) {
+  if (!dizzyUrls.has(id)) {
+    dizzyUrls.set(id, fetch(mascotUrl(id)).then((r) => r.text()).then((svg) => {
+      const eyes = [...svg.matchAll(/<g class="eye"><(?:ellipse|circle) cx="([\d.]+)" cy="([\d.]+)" r[xy]?="([\d.]+)"/g)];
+      const spirals = eyes.map(([, cx, cy, r]) => {
+        const size = Number(r) * 1.35;
+        const pts = Array.from({ length: 40 }, (_, i) => {
+          const a = i * 0.42;
+          const d = (size * i) / 39;
+          return `${(Number(cx) + Math.cos(a) * d).toFixed(2)} ${(Number(cy) + Math.sin(a) * d).toFixed(2)}`;
+        });
+        return `<path class="spiral" d="M${pts.join(' L')}" fill="none" stroke="#4a3b38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }).join('');
+      const style = '<style>.open,.happy{display:none!important}.spiral{transform-box:fill-box;transform-origin:center;animation:spin 1.2s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}</style>';
+      return URL.createObjectURL(new Blob([svg.replace('</svg>', `${style}${spirals}</svg>`)], { type: 'image/svg+xml' }));
+    }));
+  }
+  return dizzyUrls.get(id);
+}
+
 function startWanderers() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const layer = document.createElement('div');
@@ -117,9 +141,9 @@ function startWanderers() {
     const size = m.swims ? 56 : Math.round(60 + Math.random() * 10);
     el.style.width = el.style.height = `${size}px`;
     const arm = m.id === 'duck'
-      ? '<span class="arm"><svg viewBox="0 0 44 18"><rect x="1" y="4" width="30" height="10" rx="5" fill="#ffd25e"/><circle class="ball" cx="35" cy="9" r="7.5" fill="#fff" stroke="#d9e8f2" stroke-width="1.5"/></svg></span>'
+      ? '<span class="arm"><svg viewBox="0 0 44 18"><path d="M2 9 Q9 2 26 5 Q32 9 26 13 Q9 16 2 9Z" fill="#ffd25e"/><circle class="ball" cx="35" cy="9" r="7.5" fill="#fff" stroke="#d9e8f2" stroke-width="1.5"/></svg></span>'
       : '';
-    el.innerHTML = `<span class="flip"><img src="${mascotUrl(m.id)}" alt="">${arm}</span><span class="stars"><i>★</i><i>✦</i><i>★</i></span><span class="say" data-mascot-line="${m.id}">${t(`mascot.${m.id}`)}</span>`;
+    el.innerHTML = `<span class="flip"><img src="${mascotUrl(m.id)}" alt="">${arm}</span><span class="stars">${DIZZY_STAR.repeat(3)}</span><span class="say" data-mascot-line="${m.id}">${t(`mascot.${m.id}`)}</span>`;
     layer.append(el);
     return {
       m, el, size,
@@ -197,14 +221,12 @@ function startWanderers() {
     duck.el.classList.add('throwing');
     setTimeout(() => {
       duck.el.classList.remove('throwing');
-      duck.el.classList.add('empty');
       const el = document.createElement('span');
       el.className = 'snowball';
       layer.append(el);
       const from = { x: duck.x + duck.size * (duck.dir > 0 ? 0.8 : 0.2), y: duck.y + duck.size * 0.85 };
       const dist = Math.abs(victim.x - duck.x);
       snowball = { el, victim, from, t0: performance.now(), dur: 500 + dist * 0.9, arc: 50 + dist * 0.25 };
-      setTimeout(() => duck.el.classList.remove('empty'), 1800);
     }, 650);
   }
 
@@ -224,7 +246,12 @@ function startWanderers() {
     v.target = null;
     v.pauseUntil = v.dizzyUntil + 400;
     v.el.classList.add('dizzy');
-    setTimeout(() => v.el.classList.remove('dizzy'), DIZZY_MS);
+    const img = v.flip.querySelector('img');
+    dizzyUrl(v.m.id).then((url) => { if (isDizzy(v, performance.now())) img.src = url; }).catch(() => {});
+    setTimeout(() => {
+      v.el.classList.remove('dizzy');
+      img.src = mascotUrl(v.m.id);
+    }, DIZZY_MS);
   }
 
   let last = performance.now();
