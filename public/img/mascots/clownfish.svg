@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -6 126 126">
+  <defs>
+    <clipPath id="cf-body"><ellipse cx="56" cy="66" rx="38" ry="28"/></clipPath>
+  </defs>
+  <path d="M88 66 L113 45 Q106 66 113 87 Z" fill="#ff9563"/>
+  <path d="M44 41 Q58 23 74 42Z" fill="#ff9563"/>
+  <path d="M50 90 Q60 105 70 90Z" fill="#ff9563"/>
+  <ellipse cx="56" cy="66" rx="38" ry="28" fill="#ffab7c"/>
+  <g clip-path="url(#cf-body)">
+    <path d="M34 30 Q44 66 34 100 L48 100 Q56 66 48 30Z" fill="#fff"/>
+    <path d="M68 30 Q76 66 68 100 L82 100 Q90 66 82 30Z" fill="#fff"/>
+    <ellipse cx="56" cy="88" rx="40" ry="10" fill="#ff9563" opacity=".35"/>
+  </g>
+  <path d="M22 74 Q26 78 30 75" fill="none" stroke="#7a5a50" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="30" cy="62" r="6.5" fill="#4a3b38"/>
+  <circle cx="32.2" cy="59.5" r="2.4" fill="#fff"/>
+  <ellipse cx="36" cy="74" rx="5" ry="3" fill="#f7a8b0"/>
+  <circle cx="104" cy="28" r="5" fill="#d9eef8"/>
+  <circle cx="94" cy="16" r="3" fill="#d9eef8"/>
+  <g transform="translate(6 10) rotate(-18)">
+    <path d="M6 36 C10 14 28 2 50 6 C44 14 42 24 44 36 Z" fill="#ee8f90"/>
+    <path d="M30 8 C38 4 46 4 50 6 C46 11 44 17 43 24 C40 16 36 11 30 8Z" fill="#e27b7e"/>
+    <rect x="2" y="32" width="48" height="13" rx="6.5" fill="#fff"/>
+    <rect x="2" y="39" width="48" height="6" rx="3" fill="#f3e4e1"/>
+    <circle cx="51" cy="7" r="7" fill="#fff"/>
+  </g>
+</svg>

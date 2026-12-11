@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="160" viewBox="0 0 560 160">
+  <!-- pine trees -->
+  <g>
+    <rect x="64" y="112" width="12" height="14" fill="#c9a27a"/>
+    <path d="M70 22 L104 72 L88 72 L118 114 L22 114 L52 72 L36 72Z" fill="#a9d6b6"/>
+    <path d="M70 22 L82 40 L58 40Z" fill="#fff"/>
+    <path d="M40 72 Q70 82 100 72" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+    <circle cx="58" cy="94" r="4.5" fill="#ee9b9b"/>
+    <circle cx="86" cy="98" r="4" fill="#fff"/>
+    <circle cx="80" cy="60" r="3.5" fill="#f3d79a"/>
+    <path d="M70 12 l2.6 5.4 5.9.8-4.3 4.1 1 5.9L70 25.4l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8Z" fill="#f3d79a"/>
+  </g>
+  <g>
+    <path d="M232 56 L254 88 L244 88 L264 114 L200 114 L220 88 L210 88Z" fill="#91c9a2"/>
+    <path d="M232 56 L240 68 L224 68Z" fill="#fff"/>
+    <circle cx="236" cy="100" r="3.5" fill="#ee9b9b"/>
+    <circle cx="224" cy="84" r="3" fill="#fff"/>
+  </g>
+  <g>
+    <rect x="413" y="112" width="14" height="14" fill="#c9a27a"/>
+    <path d="M420 10 L460 68 L442 68 L476 114 L364 114 L398 68 L380 68Z" fill="#96cda7"/>
+    <path d="M420 10 L434 30 L406 30Z" fill="#fff"/>
+    <path d="M386 68 Q420 80 454 68" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+    <circle cx="404" cy="92" r="4.5" fill="#fff"/>
+    <circle cx="440" cy="96" r="4.5" fill="#ee9b9b"/>
+    <circle cx="430" cy="50" r="3.5" fill="#ee9b9b"/>
+    <circle cx="410" cy="56" r="3" fill="#f3d79a"/>
+  </g>
+
+  <!-- gift boxes -->
+  <g>
+    <rect x="128" y="92" width="28" height="22" rx="2" fill="#ee9b9b"/>
+    <rect x="125" y="87" width="34" height="8" rx="2" fill="#e88a8c"/>
+    <rect x="139" y="87" width="6" height="27" fill="#fff"/>
+    <ellipse cx="136" cy="84" rx="6" ry="4" fill="#fff" transform="rotate(-20 136 84)"/>
+    <ellipse cx="148" cy="84" rx="6" ry="4" fill="#fff" transform="rotate(20 148 84)"/>
+  </g>
+  <g>
+    <rect x="160" y="100" width="22" height="14" rx="2" fill="#a9d6b6"/>
+    <rect x="158" y="96" width="26" height="6" rx="2" fill="#91c9a2"/>
+    <rect x="168.5" y="96" width="5" height="18" fill="#ee9b9b"/>
+    <circle cx="171" cy="94" r="3.5" fill="#ee9b9b"/>
+  </g>
+  <g>
+    <rect x="300" y="94" width="26" height="20" rx="2" fill="#fff" stroke="#f0d2d0" stroke-width="1.5"/>
+    <rect x="297" y="89" width="32" height="7" rx="2" fill="#fff" stroke="#f0d2d0" stroke-width="1.5"/>
+    <rect x="310" y="89" width="6" height="25" fill="#a9d6b6"/>
+    <ellipse cx="307" cy="86" rx="6" ry="4" fill="#a9d6b6" transform="rotate(-20 307 86)"/>
+    <ellipse cx="319" cy="86" rx="6" ry="4" fill="#a9d6b6" transform="rotate(20 319 86)"/>
+  </g>
+
+  <!-- candy cane -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M520 116 V84 a9 9 0 0 1 18 0" stroke="#ee9b9b" stroke-width="7"/>
+    <path d="M520 116 V84 a9 9 0 0 1 18 0" stroke="#fff" stroke-width="7" stroke-dasharray="5 6"/>
+  </g>
+
+  <!-- snowy hill -->
+  <path d="M0 118 Q140 98 280 114 T560 112 V160 H0Z" fill="#ffffff"/>
+</svg>

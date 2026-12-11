@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organizer · Secret Santa</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔑</text></svg>">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+    .grid2 .full { grid-column: 1 / -1; }
+    .people { display: grid; gap: 10px; margin-top: 14px; }
+    .person { display: grid; grid-template-columns: 34px 64px 1fr 1fr 40px; gap: 10px; align-items: center; background: #fff; border-radius: 14px; padding: 10px; border: 2px solid var(--line); }
+    .person .num { font-weight: 900; color: var(--rose-text); text-align: center; font-size: 18px; }
+    .photo-btn { width: 64px; height: 64px; border-radius: 50%; border: 3px dashed var(--red); background: #fff center/cover no-repeat; cursor: pointer; font-size: 26px; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .photo-btn.has { border-style: solid; font-size: 0; }
+    .remove { background: none; border: 0; font-size: 22px; cursor: pointer; color: #b0a89a; }
+    .remove:hover { color: var(--red); }
+    .qty { display: flex; gap: 10px; align-items: end; }
+    .qty input { width: 110px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { color: var(--mint-text); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+    .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+    .pill.yes { background: var(--green-soft); color: var(--mint-text); }
+    .pill.no { background: var(--red-soft); color: var(--rose-text); }
+    td .avatar { width: 40px; height: 40px; font-size: 22px; }
+    @media (max-width: 720px) {
+      .grid2 { grid-template-columns: 1fr; }
+      .person { grid-template-columns: 64px 1fr 32px; }
+      .person .num { display: none; }
+      .person input[type=email] { grid-column: 2 / 3; }
+      .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="mascots" id="mascots"></div>
+    <h1 class="title" style="font-size:clamp(36px,7vw,62px)">Senior Santa's Desk</h1>
+    <p class="subtitle">Set up the party and add your Junior Santas' names and photos.</p>
+
+    <section id="gate" class="card narrow">
+      <h2>Organizer login</h2>
+      <form id="gate-form">
+        <label for="pw">Admin password</label>
+        <input id="pw" type="password" required autocomplete="current-password">
+        <div id="gate-msg"></div>
+        <button class="btn block" style="margin-top:14px">Enter the workshop</button>
+      </form>
+    </section>
+
+    <div id="desk" class="hidden">
+      <section class="card">
+        <h2>Party details</h2>
+        <p class="muted">These details appear in Senior Santa's confirmation letter.</p>
+        <form id="event-form" class="grid2">
+          <div class="full"><label>Party name</label><input type="text" name="name" maxlength="120" required></div>
+          <div><label>Date &amp; time</label><input type="text" name="date" maxlength="120" placeholder="Dec 24, 7:00 PM"></div>
+          <div><label>Location</label><input type="text" name="location" maxlength="200" placeholder="The office rooftop"></div>
+          <div><label>Gift budget</label><input type="text" name="budget" maxlength="60" placeholder="$25 / 500.000đ"></div>
+          <div class="full"><label>Note for everyone (optional)</label><textarea name="note" rows="2" maxlength="1000" placeholder="Wear something red!"></textarea></div>
+          <div class="full" style="margin-top:14px"><button class="btn green">Save party details</button></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <h2 style="margin:0">Junior Santas</h2>
+          <div class="spacer"></div>
+          <div class="qty">
+            <div><label for="qty" style="margin-top:0">Rows to fill in</label><input id="qty" type="number" min="0" max="200" value="0"></div>
+            <button class="btn green small" id="qty-btn" style="margin-bottom:4px">Set</button>
+          </div>
+        </div>
+        <div id="locked" class="notice info hidden">
+          The draw has started. You can still add people or fix names and photos, but nobody can be removed until you reset the draw.
+        </div>
+        <p class="muted">Add everyone's name and photo (click the circle). Email is optional: the first time someone visits the home page, they enter their email and tap their own character.</p>
+        <div class="people" id="people"></div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn ghost small" id="add-row">+ Add one more</button>
+          <div class="spacer"></div>
+          <button class="btn green" id="save-people">Save list</button>
+          <button class="btn" id="save-invite">Save &amp; email invitations</button>
+        </div>
+        <div id="people-msg"></div>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <h2 style="margin:0">Draw status</h2>
+          <div class="spacer"></div>
+          <span class="muted" id="status-summary"></span>
+        </div>
+        <div class="row" style="margin:10px 0 4px">
+          <span id="wheel-status" class="pill no"></span>
+          <div class="spacer"></div>
+        </div>
+        <table>
+          <thead><tr><th></th><th>Name</th><th class="hide-sm">Email</th><th>Linked?</th><th>Spun?</th><th></th></tr></thead>
+          <tbody id="status-body"></tbody>
+        </table>
+        <div class="row" style="margin-top:18px">
+          <span class="muted">Pairings stay secret, even from Senior Santa.</span>
+          <div class="spacer"></div>
+          <button class="btn small" id="reset-draw">Reset the draw</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <input type="file" id="file" accept="image/*" class="hidden">
+
+  <script type="module">
+    import { renderMascots, startSnow, api, avatarEl, toast, resizePhoto } from '/common.js';
+
+    renderMascots(document.getElementById('mascots'));
+    startSnow();
+
+    const $ = (id) => document.getElementById(id);
+    let password = sessionStorage.getItem('adminPw') || '';
+    let state = null;
+    let rows = [];
+    let dirty = false;
+    let photoTarget = null;
+
+    const admin = (url, opts = {}) => api(url, { ...opts, headers: { 'x-admin-password': password } });
+
+    function notice(el, text, kind) {
+      el.replaceChildren();
+      if (!text) return;
+      const d = document.createElement('div');
+      d.className = `notice ${kind}`;
+      d.textContent = text;
+      el.append(d);
+    }
+
+    async function enter() {
+      try {
+        state = await admin('/api/admin/state');
+      } catch (err) {
+        sessionStorage.removeItem('adminPw');
+        if (password) notice($('gate-msg'), err.message, 'err');
+        return;
+      }
+      sessionStorage.setItem('adminPw', password);
+      $('gate').classList.add('hidden');
+      $('desk').classList.remove('hidden');
+      fillEvent(state.event);
+      applyState(state, true);
+    }
+
+    function fillEvent(ev) {
+      const f = $('event-form');
+      for (const k of ['name', 'date', 'location', 'budget', 'note']) f.elements[k].value = ev[k] || '';
+    }
+
+    function applyState(s, resetRows) {
+      state = s;
+      if (resetRows) {
+        rows = s.participants.map((p) => ({ id: p.id, name: p.name, email: p.email || '', photo: p.photo }));
+        dirty = false;
+        $('qty').value = rows.length;
+        renderRows();
+      }
+      const w = s.wheel;
+      const joinedText = `${w.claimed} / ${w.total} have linked their email`;
+      $('wheel-status').textContent = w.open ? `Wheel is open · ${joinedText}` : `Needs 2 Santas to start · ${joinedText}`;
+      $('wheel-status').className = `pill ${w.open ? 'yes' : 'no'}`;
+      const locked = s.drawStarted;
+      $('locked').classList.toggle('hidden', !locked);
+      for (const el of document.querySelectorAll('#qty, #qty-btn')) el.disabled = locked;
+      renderStatus();
+    }
+
+    function renderRows() {
+      const wrap = $('people');
+      wrap.replaceChildren();
+      rows.forEach((r, i) => {
+        const div = document.createElement('div');
+        div.className = 'person';
+
+        const num = document.createElement('div');
+        num.className = 'num';
+        num.textContent = i + 1;
+
+        const photo = document.createElement('button');
+        photo.type = 'button';
+        photo.className = `photo-btn${r.photo ? ' has' : ''}`;
+        photo.title = r.photo ? 'Change photo (right-click to remove)' : 'Add photo';
+        photo.textContent = '+';
+        if (r.photo) photo.style.backgroundImage = `url("${r.photo}")`;
+        photo.addEventListener('click', () => { photoTarget = i; $('file').click(); });
+        photo.addEventListener('contextmenu', (e) => {
+          if (!r.photo) return;
+          e.preventDefault();
+          r.photo = null;
+          renderRows();
+        });
+
+        const name = document.createElement('input');
+        name.type = 'text';
+        name.placeholder = 'Name';
+        name.maxLength = 60;
+        name.value = r.name;
+        name.addEventListener('input', () => (r.name = name.value));
+
+        const email = document.createElement('input');
+        email.type = 'email';
+        email.placeholder = 'Email (optional)';
+        email.value = r.email;
+        email.addEventListener('input', () => (r.email = email.value));
+
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'remove';
+        rm.title = 'Remove';
+        rm.textContent = '✕';
+        rm.addEventListener('click', () => { rows.splice(i, 1); $('qty').value = rows.length; renderRows(); });
+
+        div.append(num, photo, name, email, rm);
+        wrap.append(div);
+      });
+      if (state?.drawStarted) rows.forEach((r, i) => { if (r.id) wrap.children[i].querySelector('.remove').disabled = true; });
+    }
+
+    function renderStatus() {
+      const body = $('status-body');
+      body.replaceChildren();
+      $('status-summary').textContent = `${state.progress.done} / ${state.progress.total} have spun`;
+      if (!state.participants.length) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td colspan="6" class="muted center">No Santas saved yet.</td>';
+        body.append(tr);
+        return;
+      }
+      for (const p of state.participants) {
+        const tr = document.createElement('tr');
+        const cells = Array.from({ length: 6 }, () => document.createElement('td'));
+        cells[0].append(avatarEl(p));
+        cells[1].textContent = p.name;
+        cells[2].textContent = p.email || '—';
+        cells[2].className = 'hide-sm';
+        cells[3].innerHTML = `<span class="pill ${p.email ? 'yes' : 'no'}">${p.claimed ? 'Picked by them' : p.email ? 'Email set' : 'Not yet'}</span>`;
+        cells[4].innerHTML = `<span class="pill ${p.hasSpun ? 'yes' : 'no'}">${p.hasSpun ? 'Done' : 'Waiting'}</span>`;
+        const btn = document.createElement('button');
+        btn.className = 'btn ghost small';
+        btn.textContent = 'Send link';
+        btn.addEventListener('click', () => invite([p.id], btn));
+        if (p.email) cells[5].append(btn);
+        tr.append(...cells);
+        body.append(tr);
+      }
+    }
+
+    // Any edit to the list stops the auto-refresh from overwriting it until it is saved.
+    $('people').addEventListener('input', () => (dirty = true));
+    $('people').addEventListener('click', (e) => { if (e.target.closest('.remove')) dirty = true; });
+    $('people').addEventListener('contextmenu', () => (dirty = true));
+
+    $('file').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file || photoTarget == null) return;
+      try {
+        rows[photoTarget].photo = await resizePhoto(file);
+        dirty = true;
+        renderRows();
+      } catch {
+        toast('That image could not be read. Try a JPG or PNG.', true);
+      }
+    });
+
+    $('qty-btn').addEventListener('click', () => {
+      const n = Math.max(0, Math.min(200, Number($('qty').value) || 0));
+      $('qty').value = n;
+      dirty = true;
+      if (n < rows.length) {
+        const dropping = rows.slice(n).filter((r) => r.name || r.email).length;
+        if (dropping && !confirm(`This removes the last ${rows.length - n} row(s), including ${dropping} filled in. Continue?`)) return;
+        rows = rows.slice(0, n);
+      }
+      while (rows.length < n) rows.push({ name: '', email: '', photo: null });
+      renderRows();
+    });
+
+    $('add-row').addEventListener('click', () => {
+      dirty = true;
+      rows.push({ name: '', email: '', photo: null });
+      $('qty').value = rows.length;
+      renderRows();
+    });
+
+    async function saveRows() {
+      const s = await admin('/api/admin/participants', { method: 'PUT', body: { participants: rows } });
+      applyState(s, true);
+      return s;
+    }
+
+    $('save-people').addEventListener('click', async () => {
+      try {
+        await saveRows();
+        notice($('people-msg'), 'List saved.', 'ok');
+      } catch (err) {
+        notice($('people-msg'), err.message, 'err');
+      }
+    });
+
+    async function invite(ids, btn) {
+      if (btn) btn.disabled = true;
+      try {
+        const r = await admin('/api/admin/invite', { method: 'POST', body: ids ? { ids } : {} });
+        applyState(r.state, false);
+        toast(r.failed.length ? `Sent ${r.sent}, failed: ${r.failed.join(', ')}` : `Sent ${r.sent} invitation${r.sent === 1 ? '' : 's'}!`, r.failed.length > 0);
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    $('save-invite').addEventListener('click', async () => {
+      const btn = $('save-invite');
+      btn.disabled = true;
+      try {
+        await saveRows();
+        notice($('people-msg'), 'List saved. Sending invitations…', 'ok');
+        await invite(null);
+        notice($('people-msg'), 'List saved and invitations sent.', 'ok');
+      } catch (err) {
+        notice($('people-msg'), err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('event-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target));
+      try {
+        applyState(await admin('/api/admin/event', { method: 'PUT', body }), false);
+        toast('Party details saved.');
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
+
+    $('reset-draw').addEventListener('click', async () => {
+      if (!confirm('Reset the draw? Everyone will need to spin the wheel again.')) return;
+      try {
+        applyState(await admin('/api/admin/reset-draw', { method: 'POST' }), true);
+        toast('The draw has been reset.');
+      } catch (err) {
+        toast(err.message, true);
+      }
+    });
+
+    $('gate-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      password = $('pw').value;
+      enter();
+    });
+
+    setInterval(async () => {
+      if (!state) return;
+      try { applyState(await admin('/api/admin/state'), !dirty); } catch {}
+    }, 8000);
+
+    if (password) enter();
+  </script>
+</body>
+</html>

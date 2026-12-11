@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secret Santa · North Pole Workshop</title>
+  <link rel="icon" href="/img/mascots/santa.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 26px; }
+    .how div { background: rgba(255,255,255,.75); color: var(--ink); box-shadow: 0 6px 18px rgba(125,110,100,.1); border-radius: 16px; padding: 16px; text-align: center; font-size: 15px; }
+    .how b { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin: 0 auto 8px; border-radius: 50%; background: var(--green); color: #fff; font-size: 18px; }
+    .chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; margin: 16px 0 6px; }
+    .char { background: #fff; border: 3px solid var(--line); border-radius: 18px; padding: 12px 6px 10px; cursor: pointer; font: 700 14px 'Nunito', sans-serif; color: var(--ink); transition: transform .15s, border-color .15s; }
+    .char:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--red); }
+    .char .avatar { width: 64px; height: 64px; margin: 0 auto 6px; }
+    .char span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .char small { display: block; font-weight: 600; color: #a49b96; font-size: 12px; margin-top: 2px; }
+    .char:disabled { opacity: .45; cursor: not-allowed; }
+    @media (max-width: 640px) { .how { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="mascots" id="mascots"></div>
+    <div class="ribbon">Merry Christmas</div>
+    <h1 class="title">Secret Santa</h1>
+    <p class="subtitle" id="event-name">North Pole Xmas Party</p>
+
+    <section class="card narrow" id="email-step">
+      <h2 class="center">Junior Santa check-in</h2>
+      <div id="msg"></div>
+      <form id="email-form">
+        <label for="email" style="margin-top:0">Your email</label>
+        <input id="email" type="email" required placeholder="you@example.com" autocomplete="email">
+        <p class="muted">Senior Santa will send your sealed secret mission here after you spin. Been here before? Just enter the same email.</p>
+        <button class="btn block" id="submit">Continue</button>
+      </form>
+    </section>
+
+    <section class="card hidden" id="char-step" style="max-width:640px;margin-inline:auto">
+      <h2 class="center">Which Santa are you?</h2>
+      <p class="center muted">Senior Santa already made the list. Tap your own name and photo. You only do this once.</p>
+      <div id="char-msg"></div>
+      <div class="chars" id="chars"></div>
+      <p class="center"><button class="btn ghost small" id="back">Use a different email</button></p>
+    </section>
+
+    <section class="how">
+      <div><b>1</b>Enter your email and pick your character</div>
+      <div><b>2</b>Spin the Wheel of Giving to find your giftee</div>
+      <div><b>3</b>Get a sealed mission letter from Senior Santa</div>
+    </section>
+
+    <p class="center" style="margin-top:28px"><a class="link-light" href="/admin.html">Organizer page</a></p>
+  </main>
+
+  <script type="module">
+    import { renderMascots, startSnow, api, avatarEl } from '/common.js';
+    renderMascots(document.getElementById('mascots'));
+    startSnow();
+
+    const $ = (id) => document.getElementById(id);
+    const show = (el, text, kind) => {
+      el.replaceChildren();
+      if (!text) return;
+      const d = document.createElement('div');
+      d.className = `notice ${kind}`;
+      d.textContent = text;
+      el.append(d);
+    };
+
+    if (new URLSearchParams(location.search).get('error') === 'expired') {
+      show($('msg'), 'That link has melted. Just enter your email below.', 'err');
+    }
+
+    api('/api/me').then(() => location.replace('/spin.html')).catch(() => {});
+    api('/api/event').then((e) => {
+      $('event-name').textContent = [e.name, e.date].filter(Boolean).join(' · ');
+    }).catch(() => {});
+
+    function renderChars(chars) {
+      $('chars').replaceChildren(...chars.map((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'char';
+        b.disabled = c.claimed;
+        const name = document.createElement('span');
+        name.textContent = c.name;
+        b.append(avatarEl(c), name);
+        if (c.claimed) {
+          const s = document.createElement('small');
+          s.textContent = 'already taken';
+          b.append(s);
+        }
+        b.addEventListener('click', () => claim(c, b));
+        return b;
+      }));
+    }
+
+    async function claim(c, btn) {
+      if (!confirm(`Are you ${c.name}? You cannot change this later.`)) return;
+      btn.disabled = true;
+      try {
+        const r = await api('/api/join', { method: 'POST', body: { email: $('email').value, characterId: c.id } });
+        if (r.needsCharacter) throw new Error('Something went wrong. Please try again.');
+        location.replace('/spin.html');
+      } catch (err) {
+        show($('char-msg'), err.message, 'err');
+        btn.disabled = false;
+        const r = await api('/api/join', { method: 'POST', body: { email: $('email').value } }).catch(() => null);
+        if (r?.characters) renderChars(r.characters);
+      }
+    }
+
+    $('email-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = $('submit');
+      btn.disabled = true;
+      btn.textContent = 'Checking the list…';
+      try {
+        const r = await api('/api/join', { method: 'POST', body: { email: $('email').value } });
+        if (!r.needsCharacter) return location.replace('/spin.html');
+        renderChars(r.characters);
+        show($('char-msg'), '', '');
+        $('email-step').classList.add('hidden');
+        $('char-step').classList.remove('hidden');
+      } catch (err) {
+        show($('msg'), err.message, 'err');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Continue';
+    });
+
+    $('back').addEventListener('click', () => {
+      $('char-step').classList.add('hidden');
+      $('email-step').classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>

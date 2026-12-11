@@ -1,0 +1,22 @@
+{
+  "name": "xmas-secret-santa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Secret Santa party with a spinning wheel, penguins, ducks, otters, clownfish and Santa",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --env-file-if-exists=.env --watch server.js"
+  },
+  "engines": {
+    "node": ">=20.6"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.41.1",
+    "@vercel/blob": "^2.9.0",
+    "express": "^5.3.0",
+    "nodemailer": "^10.6.6",
+    "qrcode": "^1.5.4"
+  }
+}
