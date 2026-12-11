@@ -104,6 +104,32 @@ body::after {
   75% { transform: rotate(0) scaleX(.94); }
 }
 
+/* The duck's snowball arm, the snowball, and the dizzy stars of whoever gets hit. */
+.wanderer .flip { position: relative; }
+.wanderer .arm { position: absolute; left: 68%; top: 64%; width: 40%; height: 16%; transform-origin: 6% 50%;
+  transform: rotate(-40deg); animation: arm-wave 1.4s ease-in-out infinite; }
+.wanderer .arm svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wanderer.empty .arm .ball { opacity: 0; }
+.wanderer.throwing .arm { animation: arm-windmill .65s cubic-bezier(.5, 0, .7, 1) forwards; }
+@keyframes arm-wave { 50% { transform: rotate(-55deg); } }
+@keyframes arm-windmill { from { transform: rotate(-40deg); } to { transform: rotate(-760deg); } }
+.wanderers .snowball { position: absolute; left: 0; bottom: 0; width: 14px; height: 14px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff 55%, #dbe9f3); box-shadow: 0 2px 4px rgba(90, 110, 130, .25); pointer-events: none; }
+.wanderers .splat { position: absolute; left: 0; bottom: 0; width: 7px; height: 7px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 3px rgba(150, 180, 200, .6); pointer-events: none; animation: splat .6s ease-out forwards; }
+@keyframes splat { to { opacity: 0; scale: .4; translate: calc((var(--r, .5) - .5) * 30px) 14px; } }
+.wanderer .stars { position: absolute; left: 50%; top: -4px; width: 46px; height: 46px; margin-left: -23px;
+  transform: scaleY(.38); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.wanderer .stars i { position: absolute; left: 50%; top: 50%; margin: -8px 0 0 -6px; font: normal 14px/16px sans-serif; color: #f5c84c;
+  text-shadow: 0 0 4px rgba(255, 220, 120, .9); }
+.wanderer.dizzy .stars { opacity: 1; }
+.wanderer.dizzy .stars i { animation: orbit 1s linear infinite; }
+.wanderer.dizzy .stars i:nth-child(2) { animation-delay: -.33s; }
+.wanderer.dizzy .stars i:nth-child(3) { animation-delay: -.66s; }
+@keyframes orbit { from { transform: rotate(0deg) translateX(20px) rotate(0deg) scaleY(2.6); } to { transform: rotate(360deg) translateX(20px) rotate(-360deg) scaleY(2.6); } }
+.wanderer.dizzy img { animation: dizzy-wobble .5s ease-in-out infinite alternate; }
+@keyframes dizzy-wobble { from { transform: rotate(-10deg) translateX(-2px); } to { transform: rotate(10deg) translateX(2px); } }
+
 /* Penguin and polar bear kiss when they meet. */
 .wanderer.kiss-r img { animation: kiss-r .6s ease-in-out infinite alternate; }
 .wanderer.kiss-l img { animation: kiss-l .6s ease-in-out infinite alternate; }

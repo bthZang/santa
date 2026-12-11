@@ -116,7 +116,10 @@ function startWanderers() {
     el.className = `wanderer${m.swims ? ' swim' : ''}`;
     const size = m.swims ? 56 : Math.round(60 + Math.random() * 10);
     el.style.width = el.style.height = `${size}px`;
-    el.innerHTML = `<span class="flip"><img src="${mascotUrl(m.id)}" alt=""></span><span class="say" data-mascot-line="${m.id}">${t(`mascot.${m.id}`)}</span>`;
+    const arm = m.id === 'duck'
+      ? '<span class="arm"><svg viewBox="0 0 44 18"><rect x="1" y="4" width="30" height="10" rx="5" fill="#ffd25e"/><circle class="ball" cx="35" cy="9" r="7.5" fill="#fff" stroke="#d9e8f2" stroke-width="1.5"/></svg></span>'
+      : '';
+    el.innerHTML = `<span class="flip"><img src="${mascotUrl(m.id)}" alt="">${arm}</span><span class="stars"><i>★</i><i>✦</i><i>★</i></span><span class="say" data-mascot-line="${m.id}">${t(`mascot.${m.id}`)}</span>`;
     layer.append(el);
     return {
       m, el, size,
@@ -127,6 +130,7 @@ function startWanderers() {
       speed: 0,
       dir: Math.random() < 0.5 ? -1 : 1,
       pauseUntil: performance.now() + Math.random() * 2500,
+      dizzyUntil: 0,
       phase: Math.random() * 10,
     };
   });
@@ -174,17 +178,72 @@ function startWanderers() {
     }, 2400);
   }
 
+  // Every 10 s to 1 min the duck stops, windmills its arm and lobs a snowball at another critter.
+  // Whoever gets hit is dizzy (stars, wobbling, no walking) for 5 s.
+  const duck = byId('duck');
+  const DIZZY_MS = 5000;
+  const nextThrowAt = (now) => now + 10000 + Math.random() * 50000;
+  let nextThrow = nextThrowAt(performance.now());
+  let snowball = null;
+  const isDizzy = (c, now) => now < c.dizzyUntil;
+
+  function throwSnow(now) {
+    const targets = critters.filter((c) => c !== duck && !isDizzy(c, now) && !(now < kissUntil && (c === penguin || c === bear)));
+    if (!targets.length) return;
+    const victim = targets[Math.floor(Math.random() * targets.length)];
+    duck.target = null;
+    duck.pauseUntil = now + 1600;
+    duck.dir = Math.sign(victim.x - duck.x) || 1;
+    duck.el.classList.add('throwing');
+    setTimeout(() => {
+      duck.el.classList.remove('throwing');
+      duck.el.classList.add('empty');
+      const el = document.createElement('span');
+      el.className = 'snowball';
+      layer.append(el);
+      const from = { x: duck.x + duck.size * (duck.dir > 0 ? 0.8 : 0.2), y: duck.y + duck.size * 0.85 };
+      const dist = Math.abs(victim.x - duck.x);
+      snowball = { el, victim, from, t0: performance.now(), dur: 500 + dist * 0.9, arc: 50 + dist * 0.25 };
+      setTimeout(() => duck.el.classList.remove('empty'), 1800);
+    }, 650);
+  }
+
+  function flySnowball(now) {
+    const s = snowball;
+    const p = Math.min(1, (now - s.t0) / s.dur);
+    const to = { x: s.victim.x + s.victim.size / 2, y: s.victim.y + s.victim.size * 0.6 };
+    const x = s.from.x + (to.x - s.from.x) * p;
+    const y = s.from.y + (to.y - s.from.y) * p + s.arc * 4 * p * (1 - p);
+    s.el.style.transform = `translate(${x - 7}px, ${-(y - 7)}px) rotate(${p * 540}deg)`;
+    if (p < 1) return;
+    s.el.remove();
+    snowball = null;
+    for (let i = 0; i < 6; i++) puff('splat', to.x + (Math.random() - 0.5) * 26, to.y + (Math.random() - 0.5) * 16);
+    const v = s.victim;
+    v.dizzyUntil = now + DIZZY_MS;
+    v.target = null;
+    v.pauseUntil = v.dizzyUntil + 400;
+    v.el.classList.add('dizzy');
+    setTimeout(() => v.el.classList.remove('dizzy'), DIZZY_MS);
+  }
+
   let last = performance.now();
   const frame = (now) => {
     const dt = Math.min(50, now - last) / 1000;
     last = now;
     const kissing = now < kissUntil;
-    if (!kissing && now >= nextKiss && Math.abs(penguin.x - bear.x) < (penguin.size + bear.size) / 2) kiss(now);
+    if (!kissing && now >= nextKiss && !isDizzy(penguin, now) && !isDizzy(bear, now) &&
+        Math.abs(penguin.x - bear.x) < (penguin.size + bear.size) / 2) kiss(now);
+    if (!snowball && now >= nextThrow) {
+      nextThrow = nextThrowAt(now);
+      if (!isDizzy(duck, now)) throwSnow(now);
+    }
+    if (snowball) flySnowball(now);
 
     for (const c of critters) {
       const maxX = Math.max(0, innerWidth - c.size);
       const inKiss = kissing && (c === penguin || c === bear);
-      if (inKiss) {
+      if (inKiss || isDizzy(c, now)) {
         // Hold still.
       } else if (c.target === null) {
         if (now >= c.pauseUntil) {
