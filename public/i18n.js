@@ -14,7 +14,7 @@ const STRINGS = {
     'home.title': 'Secret Santa · Xưởng quà Bắc Cực',
     'home.checkin': 'Junior Santa điểm danh',
     'home.email': 'Email của bạn',
-    'home.emailHint': 'Hãy đăng nhập để chọn Bí mật của bạn (lưu ý chỉ dùng 1 email thôi nhá).',
+    'home.emailHint': 'Hãy đăng nhập để chọn Bí mật của bạn<br><i>(lưu ý chỉ dùng 1 email thôi nhá)</i>',
     'home.continue': 'Tiếp tục',
     'home.checking': 'Đang tìm tên bạn…',
     'home.whoAreYou': 'Bạn là ai trong số này?',
@@ -54,14 +54,14 @@ const STRINGS = {
     'spin.emptyFew': 'Ban tổ chức chưa thêm đủ người. Lát nữa quay lại nha!',
     'spin.wishTitle': 'Wish list của bạn',
     'spin.wishHint': 'Ghi lại vài món bạn thích để Secret Santa dễ chọn quà hơn nha. Chỉ Secret Santa của bạn thấy thôi, sửa lúc nào cũng được.',
-    'spin.wishFirst': 'Trước khi quay, kể cho Secret Santa nghe bạn đang thích gì nè! Mỗi món một dòng, dán link shop cũng được luôn. Chưa nghĩ ra thì cứ bấm "Để sau", lúc nào nhớ ra thì mở lại bằng nút 🎁 ở góc màn hình.',
+    'spin.wishFirst': 'Gửi cho Santa danh sách điều ước của bạn, biết đâu nó sẽ thành hiện thực. Nếu chưa nghĩ ra, bạn có thể mở lại bất cứ lúc nào bằng cách bấm nút 🎁 ở góc màn hình.',
     'spin.wishItem': 'Ví dụ: một đôi tất len thật ấm',
     'spin.wishAdd': 'Thêm món',
     'spin.wishRemove': 'Xoá món này',
     'spin.wishMax': 'Tối đa 20 món thôi nha.',
-    'spin.wishSave': 'Lưu wish list',
+    'spin.wishSave': 'Lưu Wish list',
     'spin.wishUnsaved': 'Chưa lưu',
-    'spin.wishToast': 'Đã lưu wish list!',
+    'spin.wishToast': 'Đã lưu Wish list!',
     'spin.wishToastNotified': 'Đã lưu! Secret Santa của bạn sẽ nhận được email báo có món mới.',
     'spin.wishFab': 'Wish list',
     'spin.wishSkip': 'Để sau',
@@ -88,7 +88,7 @@ const STRINGS = {
     'home.title': 'Secret Santa · North Pole Workshop',
     'home.checkin': 'Junior Santa check-in',
     'home.email': 'Your email',
-    'home.emailHint': 'Log in to pick your secret (heads up: please stick to just one email).',
+    'home.emailHint': 'Log in to pick your secret<br><i>(heads up: please stick to just one email)</i>',
     'home.continue': 'Continue',
     'home.checking': 'Checking the list…',
     'home.whoAreYou': 'Which Santa are you?',
@@ -128,7 +128,7 @@ const STRINGS = {
     'spin.emptyFew': 'The organizer has not added enough Santas yet. Check back soon!',
     'spin.wishTitle': 'My wish list',
     'spin.wishHint': 'Help your Secret Santa out with a few things you would love. Only your Secret Santa will see this, and you can change it any time.',
-    'spin.wishFirst': 'Before you spin, tell your Secret Santa what you would love! One wish per line, shop links welcome. Not sure yet? Press "Later" and come back any time with the 🎁 button in the corner.',
+    'spin.wishFirst': 'Send Santa your wish list, who knows, it might just come true. Not sure yet? You can come back any time with the 🎁 button in the corner.',
     'spin.wishItem': 'e.g. Warm fluffy socks',
     'spin.wishAdd': 'Add a wish',
     'spin.wishRemove': 'Remove this wish',
@@ -166,10 +166,12 @@ const escape = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;'
 // Like t(), but for strings with markup: the inserted values are escaped.
 export const tHtml = (key, vars = {}) => t(key, Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, escape(v)])));
 
-// data-i18n sets the text, data-i18n-ph the placeholder, data-i18n-title the <title>.
+// data-i18n sets the text, data-i18n-html sets markup (only for our own strings, never user input),
+// data-i18n-ph the placeholder, data-i18n-title the <title>.
 export function applyI18n(root = document) {
   document.documentElement.lang = lang;
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of root.querySelectorAll('[data-i18n-html]')) el.innerHTML = t(el.dataset.i18nHtml);
   for (const el of root.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
   const title = document.querySelector('[data-i18n-title]');
   if (title) document.title = t(title.dataset.i18nTitle);

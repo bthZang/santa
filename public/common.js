@@ -110,25 +110,16 @@ function startWanderers() {
   layer.setAttribute('aria-hidden', 'true');
   document.body.append(layer);
 
-  // Santa rides a reindeer, the clownfish swims and blows bubbles,
-  // and the polar bear sticks to the penguin's side with hearts floating between them.
-  const COUPLE_GAP = 6;
-  const critters = MASCOTS.map((m) => {
+  // Santa is not on the ground: he flies his sleigh across the sky (see startSleigh).
+  const critters = MASCOTS.filter((m) => m.id !== 'santa').map((m) => {
     const el = document.createElement('div');
-    const rides = m.id === 'santa';
-    el.className = `wanderer${m.swims ? ' swim' : ''}${rides ? ' ride' : ''}`;
-    const size = m.swims ? 56 : rides ? 104 : Math.round(60 + Math.random() * 10);
-    const h = rides ? Math.round(size * 0.8) : size;
-    el.style.width = `${size}px`;
-    el.style.height = `${h}px`;
-    const body = rides
-      ? `<img class="steed" src="${mascotUrl('reindeer')}" alt=""><img class="rider" src="${mascotUrl('santa')}" alt="">`
-      : `<img src="${mascotUrl(m.id)}" alt="">`;
-    el.innerHTML = `<span class="flip">${body}</span><span class="say" data-mascot-line="${m.id}">${t(`mascot.${m.id}`)}</span>`;
+    el.className = `wanderer${m.swims ? ' swim' : ''}`;
+    const size = m.swims ? 56 : Math.round(60 + Math.random() * 10);
+    el.style.width = el.style.height = `${size}px`;
+    el.innerHTML = `<span class="flip"><img src="${mascotUrl(m.id)}" alt=""></span><span class="say" data-mascot-line="${m.id}">${t(`mascot.${m.id}`)}</span>`;
     layer.append(el);
     return {
       m, el, size,
-      faces: rides ? 'left' : m.faces,
       flip: el.querySelector('.flip'),
       x: Math.random() * Math.max(0, innerWidth - size),
       lane: m.swims ? 90 + Math.random() * 60 : 6 + Math.random() * 26,
@@ -144,9 +135,10 @@ function startWanderers() {
   const penguin = byId('penguin');
   const bear = byId('polarbear');
   const fish = byId('clownfish');
-  penguin.el.classList.add('lover', 'left');
-  bear.el.classList.add('lover', 'right');
+  // Same lane, so they actually bump into each other.
   bear.lane = penguin.lane;
+  let kissUntil = 0;
+  let nextKiss = performance.now() + 4000;
 
   const puff = (cls, x, y, text = '') => {
     const p = document.createElement('span');
@@ -157,17 +149,44 @@ function startWanderers() {
     p.addEventListener('animationend', () => p.remove());
   };
   let nextBubble = 0;
-  let nextHeart = 0;
+
+  // When the penguin and the polar bear meet, both stop, lean in for a kiss and hearts float up.
+  function kiss(now) {
+    const [left, right] = penguin.x < bear.x ? [penguin, bear] : [bear, penguin];
+    kissUntil = now + 2400;
+    nextKiss = now + 9000;
+    for (const c of [left, right]) {
+      c.target = null;
+      c.pauseUntil = kissUntil + 300;
+    }
+    right.x = left.x + left.size * 0.78;
+    left.el.classList.add('kiss-r');
+    right.el.classList.add('kiss-l');
+    const midX = right.x - 6;
+    const top = penguin.lane + left.size * 0.8;
+    puff('kiss', midX - 4, top, '💋');
+    for (let i = 0; i < 5; i++) {
+      setTimeout(() => puff('heart', midX + (Math.random() - 0.5) * 30, top + Math.random() * 10, '♥'), 250 + i * 320);
+    }
+    setTimeout(() => {
+      left.el.classList.remove('kiss-r');
+      right.el.classList.remove('kiss-l');
+    }, 2400);
+  }
 
   let last = performance.now();
   const frame = (now) => {
     const dt = Math.min(50, now - last) / 1000;
     last = now;
+    const kissing = now < kissUntil;
+    if (!kissing && now >= nextKiss && Math.abs(penguin.x - bear.x) < (penguin.size + bear.size) / 2) kiss(now);
+
     for (const c of critters) {
-      if (c === bear) continue;
-      // The penguin leaves room on its right for the bear.
-      const maxX = Math.max(0, innerWidth - c.size - (c === penguin ? bear.size + COUPLE_GAP : 0));
-      if (c.target === null) {
+      const maxX = Math.max(0, innerWidth - c.size);
+      const inKiss = kissing && (c === penguin || c === bear);
+      if (inKiss) {
+        // Hold still.
+      } else if (c.target === null) {
         if (now >= c.pauseUntil) {
           c.target = Math.random() * maxX;
           c.speed = (c.m.swims ? 45 : 35) + Math.random() * 55;
@@ -198,21 +217,80 @@ function startWanderers() {
       const y = c.m.swims ? c.lane + Math.sin(c.phase * 1.6) * 18 : c.lane;
       c.y = y;
       c.el.style.transform = `translate(${c.x}px, ${-y}px)`;
-      c.flip.style.transform = c.faces === 'left' && c.dir > 0 ? 'scaleX(-1)' : '';
+      c.flip.style.transform = c.m.faces === 'left' && c.dir > 0 ? 'scaleX(-1)' : '';
     }
 
-    bear.x = penguin.x + penguin.size + COUPLE_GAP;
-    bear.el.classList.toggle('moving', penguin.target !== null);
-    bear.el.style.transform = `translate(${bear.x}px, ${-penguin.lane}px)`;
-
-    if (now >= nextHeart) {
-      nextHeart = now + 1100 + Math.random() * 900;
-      puff('heart', penguin.x + penguin.size + COUPLE_GAP / 2 - 8, penguin.lane + penguin.size * 0.75, '♥');
-    }
     if (now >= nextBubble) {
       nextBubble = now + 350 + Math.random() * 450;
       const mouth = fish.dir > 0 ? fish.x + fish.size - 6 : fish.x - 2;
       puff('bubble', mouth, fish.y + fish.size * 0.55);
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  startSleigh();
+}
+
+// Santa's sleigh swoops across the whole screen, bobbing up and down, then comes back the other way.
+function startSleigh() {
+  const sky = document.createElement('div');
+  sky.className = 'sky';
+  sky.setAttribute('aria-hidden', 'true');
+  sky.innerHTML = `<div class="sleigh"><span class="flip"><img class="ride" src="${mascotUrl('sleigh')}" alt=""><img class="rider" src="${mascotUrl('santa')}" alt=""></span><span class="say" data-mascot-line="santa">${t('mascot.santa')}</span></div>`;
+  document.body.append(sky);
+  const el = sky.firstElementChild;
+  const flip = el.querySelector('.flip');
+  const W = 130;
+
+  let pass = null;
+  let restUntil = performance.now() + 1500;
+  let nextSparkle = 0;
+  const newPass = (dir) => ({
+    dir,
+    x: dir > 0 ? -W - 20 : innerWidth + 20,
+    base: innerHeight * (0.14 + Math.random() * 0.5),
+    amp: 30 + Math.random() * 60,
+    speed: 130 + Math.random() * 90,
+    phase: Math.random() * Math.PI * 2,
+    hoho: false,
+  });
+  let dir = 1;
+
+  const sparkle = (x, y) => {
+    const s = document.createElement('span');
+    s.className = 'sparkle';
+    s.textContent = Math.random() < 0.5 ? '✦' : '❄';
+    s.style.transform = `translate(${x}px, ${y}px)`;
+    sky.append(s);
+    s.addEventListener('animationend', () => s.remove());
+  };
+
+  let last = performance.now();
+  const frame = (now) => {
+    const dt = Math.min(50, now - last) / 1000;
+    last = now;
+    if (!pass && now >= restUntil) pass = newPass(dir);
+    if (pass) {
+      pass.x += pass.dir * pass.speed * dt;
+      pass.phase += dt * 1.8;
+      const y = pass.base + Math.sin(pass.phase) * pass.amp;
+      const tilt = Math.cos(pass.phase) * -10 * pass.dir;
+      el.style.transform = `translate(${pass.x}px, ${y}px) rotate(${tilt}deg)`;
+      flip.style.transform = pass.dir < 0 ? 'scaleX(-1)' : '';
+      if (!pass.hoho && pass.x > innerWidth * 0.35 && pass.x < innerWidth * 0.65) {
+        pass.hoho = true;
+        el.classList.add('talking');
+        setTimeout(() => el.classList.remove('talking'), 1600);
+      }
+      if (now >= nextSparkle) {
+        nextSparkle = now + 90;
+        sparkle(pass.x + (pass.dir > 0 ? 6 : W - 6), y + 52 + Math.random() * 14);
+      }
+      if ((pass.dir > 0 && pass.x > innerWidth + 20) || (pass.dir < 0 && pass.x < -W - 20)) {
+        pass = null;
+        dir = -dir;
+        restUntil = now + 2500 + Math.random() * 4000;
+      }
     }
     requestAnimationFrame(frame);
   };

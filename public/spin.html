@@ -42,7 +42,7 @@
     .wish-row { display: flex; align-items: flex-start; gap: 10px; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 8px 8px 8px 12px; }
     .wish-row:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px rgba(169, 214, 182, .35); }
     .wish-row .tick { flex: none; width: 18px; height: 18px; margin-top: 3px; border: 2.5px solid var(--green); border-radius: 50%; }
-    .wish-row textarea { flex: 1; min-width: 0; border: 0; padding: 0; margin: 0; resize: none; overflow: hidden; background: none; box-shadow: none;
+    .wish-row textarea { flex: 1; min-width: 0; border: 0; padding: 0 0 0 4px; margin: 0; resize: none; overflow: hidden; background: none; box-shadow: none;
       font: 600 15px/1.5 'Nunito', sans-serif; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
     .wish-row textarea:focus { outline: none; box-shadow: none; }
     .wish-row .del { flex: none; width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: #b9aea9; font: 900 18px/1 'Nunito', sans-serif; cursor: pointer; }
@@ -148,7 +148,7 @@
   <div id="wish-modal" class="modal hidden">
     <div class="card wish-pop" role="dialog" aria-modal="true" aria-labelledby="wish-title">
       <button class="close hidden" id="wish-close" type="button" aria-label="Close">×</button>
-      <img src="/img/mascots/polarbear.svg" alt="" width="86" height="86">
+      <img src="/img/mascots/santa.svg" alt="" width="86" height="86">
       <h2 id="wish-title" data-i18n="spin.wishTitle">My wish list</h2>
       <p class="muted" id="wish-intro"></p>
       <div class="wish-items" id="wish-items"></div>
@@ -240,13 +240,18 @@
 
     // Everyone has to either write wishes or choose "later" once; after that the floating button reopens the popup.
     let wishDirty = false;
+    // The page reloads its state every few seconds, so the popup opens by itself only once per visit.
+    let wishAutoOpened = false;
     const wishOpen = () => !$('wish-modal').classList.contains('hidden');
     const wishCount = () => (state.me.wishlist || '').split('\n').filter(Boolean).length;
 
     function fillMyWish() {
       $('wish-fab').classList.remove('hidden');
       $('wish-badge').textContent = wishCount() || '!';
-      if (!state.me.wishPrompted && !wishOpen() && $('reveal').classList.contains('hidden')) openWish();
+      if (!wishAutoOpened && !state.me.wishPrompted && !wishOpen() && $('reveal').classList.contains('hidden')) {
+        wishAutoOpened = true;
+        openWish();
+      }
     }
 
     // Checklist editor: one textarea per wish. Enter adds the next wish, Backspace on an empty one removes it.
@@ -356,12 +361,13 @@
 
     $('wish-skip').addEventListener('click', async () => {
       $('wish-skip').disabled = true;
+      // "Later" never traps the player: the popup closes even if the server could not save the choice.
+      state.me.wishPrompted = true;
+      closeWish();
+      fillMyWish();
       try {
         await api('/api/wishlist/skip', { method: 'POST' });
-        state.me.wishPrompted = true;
-        closeWish();
         toast(t('spin.wishLater'));
-        fillMyWish();
       } catch (err) {
         toast(err.message, true);
       } finally {
