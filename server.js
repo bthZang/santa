@@ -58,20 +58,20 @@ app.use(['/api', '/auth', '/m'], async (req, res, next) => {
 // Messages players can see. Admin-only messages stay in English.
 const MESSAGES = {
   vi: {
-    login: 'Bạn hãy đăng nhập lại bằng email của mình nhé.',
-    badEmail: 'Bạn nhập email hợp lệ để Santa Trưởng gửi thư nhiệm vụ nhé.',
-    nobody: 'Santa Trưởng chưa thêm ai vào danh sách. Bạn quay lại sau nhé!',
-    gone: 'Santa này không còn trong danh sách nữa.',
-    taken: '{name} đã được người khác chọn. Nếu đó thật sự là bạn, hãy nhờ Santa Trưởng giúp.',
-    notFound: 'Hmm, Santa Trưởng không tìm thấy email này trong danh sách.',
-    tooSoon: 'Link vừa được gửi rồi. Bạn đợi một phút rồi kiểm tra hòm thư (và mục Spam) nhé.',
-    mailBag: 'Tuần lộc làm rơi túi thư rồi. Bạn thử lại nhé.',
-    wheelClosed: 'Từ từ đã! Vòng quay sẽ mở khi có thêm một Santa nữa.',
-    wheelEmpty: 'Không còn ai trên vòng quay cho bạn. Bạn hỏi ban tổ chức nhé.',
-    spinFirst: 'Bạn quay vòng quay trước đã!',
-    saveFailed: 'Chưa lưu được, bạn thử lại nhé.',
-    tooLarge: 'Tệp tải lên quá lớn.',
-    oops: 'Xưởng quà đang trục trặc một chút, bạn thử lại nhé.',
+    login: 'Bạn nhập lại email để vào tiếp nha.',
+    badEmail: 'Email này chưa đúng lắm, bạn kiểm tra lại giúp mình nhé.',
+    nobody: 'Senior Santa chưa thêm ai hết. Lát nữa quay lại nha!',
+    gone: 'Nhân vật này không còn trong danh sách nữa rồi.',
+    taken: '{name} đã có người chọn rồi. Nếu đúng là bạn thì nhắn Senior Santa giúp nhé.',
+    notFound: 'Hmm, Senior Santa không thấy email này trong danh sách.',
+    tooSoon: 'Link vừa gửi xong đó. Bạn đợi chút rồi kiểm tra hộp thư (cả mục Spam) nha.',
+    mailBag: 'Tuần lộc lỡ làm rơi túi thư mất rồi. Bạn thử lại giúp mình nhé.',
+    wheelClosed: 'Từ từ đã nha! Có thêm một người nữa là vòng quay mở liền.',
+    wheelEmpty: 'Hiện chưa còn ai để bạn quay. Bạn nhắn ban tổ chức giúp nhé.',
+    spinFirst: 'Bạn quay vòng quay trước đã nha!',
+    saveFailed: 'Chưa lưu được, bạn thử lại giúp mình nhé.',
+    tooLarge: 'Ảnh hơi nặng, bạn chọn ảnh nhỏ hơn nha.',
+    oops: 'Xưởng quà đang trục trặc chút xíu, bạn thử lại nhé.',
   },
   en: {
     login: 'Please log in again with your email.',
@@ -427,18 +427,18 @@ const escHtml = (s) =>
 const MISSION = {
   vi: {
     meltedTitle: 'Không tìm thấy nhiệm vụ',
-    melted: 'Link nhiệm vụ này đã tan như tuyết',
-    meltedText: 'Có thể nó đã được thay bằng một lá thư mới hơn. Bạn kiểm tra email mới nhất từ Santa Trưởng nhé.',
-    sealed: 'Nhiệm vụ niêm phong của {name}',
-    sealedText: 'Chỉ <b>{name}</b> mới được mở trang này. Nếu bạn không phải {name}, hãy đóng trang lại và đừng nhìn trộm nhé!',
-    open: 'Tôi là {name}, mở nhiệm vụ',
+    melted: 'Link này tan mất rồi',
+    meltedText: 'Chắc đã có thư mới thay thế. Bạn mở email mới nhất từ Senior Santa nha.',
+    sealed: 'Nhiệm vụ bí mật của {name}',
+    sealedText: 'Trang này chỉ dành cho <b>{name}</b> thôi. Nếu bạn không phải {name} thì đóng lại giúp mình, đừng nhìn trộm nha!',
+    open: 'Mình là {name}, mở nhiệm vụ',
     secretTitle: 'Nhiệm vụ bí mật của {name}',
-    heading: 'Santa Nhí {name}',
-    giftee: 'Người nhận quà bí mật của bạn là',
-    prepare: 'Hãy chuẩn bị một món quà thật ý nghĩa{budget} và giữ bí mật nhé!',
+    heading: 'Junior Santa {name}',
+    giftee: 'Bạn sẽ tặng quà cho',
+    prepare: 'Chuẩn bị một món quà thật xịn{budget} và giữ bí mật tới ngày tiệc nha!',
     budget: ' (ngân sách: {budget})',
-    wish: 'Điều ước của {name}',
-    noWish: 'Chưa có điều ước nào. Lát nữa bạn xem lại trang này nhé, có thể {name} sẽ viết thêm!',
+    wish: 'Wish list của {name}',
+    noWish: '{name} chưa ghi món nào. Lát nữa bạn ghé lại trang này xem nha!',
   },
   en: {
     meltedTitle: 'Mission not found',
@@ -477,7 +477,9 @@ function missionPage(title, body, lang = 'vi') {
   .muted { color: #8a817d; font-size: 14px; }
   .wish { margin-top: 18px; text-align: left; background: #fdf1ee; border: 2px dashed #ee9b9b; border-radius: 16px; padding: 14px 18px; }
   .wish .label { text-align: center; }
-  .wish ul { margin: 10px 0 0; padding-left: 20px; line-height: 1.6; }
+  .wish ul { margin: 10px 0 0; padding: 0; list-style: none; line-height: 1.6; }
+  .wish li { position: relative; padding-left: 26px; margin: 6px 0; overflow-wrap: anywhere; }
+  .wish li::before { content: ''; position: absolute; left: 2px; top: .3em; width: 13px; height: 13px; border: 2.5px solid #ee9b9b; border-radius: 50%; }
   .wish a { color: #c65a5d; word-break: break-all; }
   .open { margin-top: 10px; background: #e88a8c; color: #fff; border: 0; border-radius: 30px; padding: 14px 24px;
     font: bold 16px Georgia, serif; cursor: pointer; box-shadow: 0 6px 14px rgba(212, 124, 126, .3); }

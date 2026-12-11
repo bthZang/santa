@@ -17,8 +17,11 @@ onLangChange(() => {
   for (const el of document.querySelectorAll('[data-mascot-line]')) el.textContent = t(`mascot.${el.dataset.mascotLine}`);
 });
 
+// Santa stands in the middle of the row.
+const ROW_ORDER = ['penguin', 'duck', 'otter', 'santa', 'cat', 'clownfish', 'polarbear'];
+
 export function renderMascots(el) {
-  el.innerHTML = MASCOTS.map(
+  el.innerHTML = ROW_ORDER.map((id) => MASCOTS.find((m) => m.id === id)).map(
     (m) => `<div class="mascot" tabindex="0"><img src="${mascotUrl(m.id)}" alt="${m.name}"><span class="bubble" data-mascot-line="${m.id}">${t(`mascot.${m.id}`)}</span></div>`,
   ).join('');
   el.querySelectorAll('.mascot').forEach((m) =>
@@ -107,15 +110,25 @@ function startWanderers() {
   layer.setAttribute('aria-hidden', 'true');
   document.body.append(layer);
 
+  // Santa rides a reindeer, the clownfish swims and blows bubbles,
+  // and the polar bear sticks to the penguin's side with hearts floating between them.
+  const COUPLE_GAP = 6;
   const critters = MASCOTS.map((m) => {
     const el = document.createElement('div');
-    el.className = `wanderer${m.swims ? ' swim' : ''}`;
-    const size = m.swims ? 56 : Math.round(58 + Math.random() * 14);
-    el.style.width = el.style.height = `${size}px`;
-    el.innerHTML = `<span class="flip"><img src="${mascotUrl(m.id)}" alt=""></span><span class="say" data-mascot-line="${m.id}">${t(`mascot.${m.id}`)}</span>`;
+    const rides = m.id === 'santa';
+    el.className = `wanderer${m.swims ? ' swim' : ''}${rides ? ' ride' : ''}`;
+    const size = m.swims ? 56 : rides ? 104 : Math.round(60 + Math.random() * 10);
+    const h = rides ? Math.round(size * 0.8) : size;
+    el.style.width = `${size}px`;
+    el.style.height = `${h}px`;
+    const body = rides
+      ? `<img class="steed" src="${mascotUrl('reindeer')}" alt=""><img class="rider" src="${mascotUrl('santa')}" alt="">`
+      : `<img src="${mascotUrl(m.id)}" alt="">`;
+    el.innerHTML = `<span class="flip">${body}</span><span class="say" data-mascot-line="${m.id}">${t(`mascot.${m.id}`)}</span>`;
     layer.append(el);
     return {
       m, el, size,
+      faces: rides ? 'left' : m.faces,
       flip: el.querySelector('.flip'),
       x: Math.random() * Math.max(0, innerWidth - size),
       lane: m.swims ? 90 + Math.random() * 60 : 6 + Math.random() * 26,
@@ -127,12 +140,33 @@ function startWanderers() {
     };
   });
 
+  const byId = (id) => critters.find((c) => c.m.id === id);
+  const penguin = byId('penguin');
+  const bear = byId('polarbear');
+  const fish = byId('clownfish');
+  penguin.el.classList.add('lover', 'left');
+  bear.el.classList.add('lover', 'right');
+  bear.lane = penguin.lane;
+
+  const puff = (cls, x, y, text = '') => {
+    const p = document.createElement('span');
+    p.className = cls;
+    p.textContent = text;
+    p.style.transform = `translate(${x}px, ${-y}px)`;
+    layer.append(p);
+    p.addEventListener('animationend', () => p.remove());
+  };
+  let nextBubble = 0;
+  let nextHeart = 0;
+
   let last = performance.now();
   const frame = (now) => {
     const dt = Math.min(50, now - last) / 1000;
     last = now;
     for (const c of critters) {
-      const maxX = Math.max(0, innerWidth - c.size);
+      if (c === bear) continue;
+      // The penguin leaves room on its right for the bear.
+      const maxX = Math.max(0, innerWidth - c.size - (c === penguin ? bear.size + COUPLE_GAP : 0));
       if (c.target === null) {
         if (now >= c.pauseUntil) {
           c.target = Math.random() * maxX;
@@ -162,8 +196,23 @@ function startWanderers() {
       c.el.classList.toggle('moving', moving);
       c.el.classList.toggle('fast', moving && c.speed > 110);
       const y = c.m.swims ? c.lane + Math.sin(c.phase * 1.6) * 18 : c.lane;
+      c.y = y;
       c.el.style.transform = `translate(${c.x}px, ${-y}px)`;
-      c.flip.style.transform = c.m.faces === 'left' && c.dir > 0 ? 'scaleX(-1)' : '';
+      c.flip.style.transform = c.faces === 'left' && c.dir > 0 ? 'scaleX(-1)' : '';
+    }
+
+    bear.x = penguin.x + penguin.size + COUPLE_GAP;
+    bear.el.classList.toggle('moving', penguin.target !== null);
+    bear.el.style.transform = `translate(${bear.x}px, ${-penguin.lane}px)`;
+
+    if (now >= nextHeart) {
+      nextHeart = now + 1100 + Math.random() * 900;
+      puff('heart', penguin.x + penguin.size + COUPLE_GAP / 2 - 8, penguin.lane + penguin.size * 0.75, '♥');
+    }
+    if (now >= nextBubble) {
+      nextBubble = now + 350 + Math.random() * 450;
+      const mouth = fish.dir > 0 ? fish.x + fish.size - 6 : fish.x - 2;
+      puff('bubble', mouth, fish.y + fish.size * 0.55);
     }
     requestAnimationFrame(frame);
   };
