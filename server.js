@@ -8,6 +8,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'santa';
 const LOGIN_TOKEN_TTL = 3 * 24 * 60 * 60 * 1000;
 const SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MASCOT_PHOTO_RE = /^\/img\/mascots\/(penguin|duck|otter|cat|clownfish|santa|polarbear)\.svg$/;
 
 // Links in emails need the public address. BASE_URL wins; otherwise use the address the request came in on.
 let BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
@@ -593,6 +594,8 @@ app.put('/api/admin/participants', requireAdmin, async (req, res) => {
     if (typeof raw.photo === 'string' && raw.photo.startsWith('data:')) {
       photo = await store.savePhoto(raw.photo);
       if (!photo) return res.status(400).json({ error: `Row ${i + 1}: photo must be a JPG, PNG or WEBP under 3 MB.` });
+    } else if (typeof raw.photo === 'string' && MASCOT_PHOTO_RE.test(raw.photo)) {
+      photo = raw.photo;
     } else if (typeof raw.photo === 'string' && db().participants.some((p) => p.photo === raw.photo)) {
       photo = raw.photo;
     }

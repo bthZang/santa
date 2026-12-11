@@ -14,6 +14,16 @@
     .person .num { font-weight: 900; color: var(--rose-text); text-align: center; font-size: 18px; }
     .photo-btn { width: 64px; height: 64px; border-radius: 50%; border: 3px dashed var(--red); background: #fff center/cover no-repeat; cursor: pointer; font-size: 26px; display: flex; align-items: center; justify-content: center; padding: 0; }
     .photo-btn.has { border-style: solid; font-size: 0; }
+    .avatar-modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(65, 55, 53, .42); backdrop-filter: blur(4px); }
+    .avatar-modal.hidden { display: none; }
+    .avatar-picker { width: min(520px, 100%); background: #fffdf9; border: 4px solid var(--red); border-radius: 22px; padding: 22px; box-shadow: 0 18px 55px rgba(65, 55, 53, .24); }
+    .avatar-picker h3 { margin: 0 0 4px; text-align: center; }
+    .avatar-picker .muted { text-align: center; margin: 0 0 16px; }
+    .avatar-options { display: grid; grid-template-columns: repeat(7, minmax(48px, 1fr)); gap: 8px; }
+    .avatar-option { border: 2px solid var(--line); border-radius: 16px; padding: 5px; background: #fff; cursor: pointer; aspect-ratio: 1; }
+    .avatar-option:hover, .avatar-option.selected { border-color: var(--red); background: var(--red-soft); transform: translateY(-2px); }
+    .avatar-option img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .avatar-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
     .remove { background: none; border: 0; font-size: 22px; cursor: pointer; color: #b0a89a; }
     .remove:hover { color: var(--red); }
     .qty { display: flex; gap: 10px; align-items: end; }
@@ -111,9 +121,21 @@
   </main>
 
   <input type="file" id="file" accept="image/*" class="hidden">
+  <div id="avatar-modal" class="avatar-modal hidden" role="dialog" aria-modal="true" aria-labelledby="avatar-title">
+    <div class="avatar-picker">
+      <h3 id="avatar-title">Choose an avatar</h3>
+      <p class="muted">Pick a Christmas friend or upload your own photo.</p>
+      <div id="avatar-options" class="avatar-options"></div>
+      <div class="avatar-actions">
+        <button type="button" class="btn green small" id="upload-avatar">📷 Upload photo</button>
+        <button type="button" class="btn ghost small" id="remove-avatar">Remove avatar</button>
+        <button type="button" class="btn ghost small" id="close-avatar">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module">
-    import { renderMascots, startSnow, api, avatarEl, toast, resizePhoto } from '/common.js';
+    import { MASCOTS, mascotUrl, renderMascots, startSnow, api, avatarEl, toast, resizePhoto } from '/common.js';
 
     renderMascots(document.getElementById('mascots'));
     startSnow();
@@ -126,6 +148,26 @@
     let photoTarget = null;
 
     const admin = (url, opts = {}) => api(url, { ...opts, headers: { 'x-admin-password': password } });
+    const closeAvatarPicker = () => {
+      $('avatar-modal').classList.add('hidden');
+      photoTarget = null;
+    };
+
+    $('avatar-options').innerHTML = MASCOTS.map((m) =>
+      `<button type="button" class="avatar-option" data-avatar="${mascotUrl(m.id)}" title="${m.name}">
+        <img src="${mascotUrl(m.id)}" alt="${m.name}">
+      </button>`,
+    ).join('');
+
+    function openAvatarPicker(index) {
+      photoTarget = index;
+      const current = rows[index].photo;
+      for (const option of document.querySelectorAll('.avatar-option')) {
+        option.classList.toggle('selected', option.dataset.avatar === current);
+      }
+      $('remove-avatar').classList.toggle('hidden', !current);
+      $('avatar-modal').classList.remove('hidden');
+    }
 
     function notice(el, text, kind) {
       el.replaceChildren();
@@ -188,16 +230,10 @@
         const photo = document.createElement('button');
         photo.type = 'button';
         photo.className = `photo-btn${r.photo ? ' has' : ''}`;
-        photo.title = r.photo ? 'Change photo (right-click to remove)' : 'Add photo';
+        photo.title = r.photo ? 'Change avatar' : 'Choose avatar';
         photo.textContent = '+';
         if (r.photo) photo.style.backgroundImage = `url("${r.photo}")`;
-        photo.addEventListener('click', () => { photoTarget = i; $('file').click(); });
-        photo.addEventListener('contextmenu', (e) => {
-          if (!r.photo) return;
-          e.preventDefault();
-          r.photo = null;
-          renderRows();
-        });
+        photo.addEventListener('click', () => openAvatarPicker(i));
 
         const name = document.createElement('input');
         name.type = 'text';
@@ -257,7 +293,26 @@
     // Any edit to the list stops the auto-refresh from overwriting it until it is saved.
     $('people').addEventListener('input', () => (dirty = true));
     $('people').addEventListener('click', (e) => { if (e.target.closest('.remove')) dirty = true; });
-    $('people').addEventListener('contextmenu', () => (dirty = true));
+    $('avatar-options').addEventListener('click', (e) => {
+      const option = e.target.closest('.avatar-option');
+      if (!option || photoTarget == null) return;
+      rows[photoTarget].photo = option.dataset.avatar;
+      dirty = true;
+      closeAvatarPicker();
+      renderRows();
+    });
+
+    $('upload-avatar').addEventListener('click', () => $('file').click());
+    $('remove-avatar').addEventListener('click', () => {
+      if (photoTarget == null) return;
+      rows[photoTarget].photo = null;
+      dirty = true;
+      closeAvatarPicker();
+      renderRows();
+    });
+    $('close-avatar').addEventListener('click', closeAvatarPicker);
+    $('avatar-modal').addEventListener('click', (e) => { if (e.target === $('avatar-modal')) closeAvatarPicker(); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('avatar-modal').classList.contains('hidden')) closeAvatarPicker(); });
 
     $('file').addEventListener('change', async (e) => {
       const file = e.target.files[0];
@@ -266,6 +321,7 @@
       try {
         rows[photoTarget].photo = await resizePhoto(file);
         dirty = true;
+        closeAvatarPicker();
         renderRows();
       } catch {
         toast('That image could not be read. Try a JPG or PNG.', true);
