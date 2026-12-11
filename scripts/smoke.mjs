@@ -3,6 +3,7 @@
 //   npm run smoke -- https://your-preview-url  -> any deployment
 // Env: ADMIN_PASSWORD (default "santa"), SMOKE_EMAIL=you@gmail.com to receive the test letters
 // as you+smoke-a@gmail.com etc. (default: @example.com addresses, nobody receives them).
+// VERCEL_BYPASS=<Protection Bypass for Automation secret> reaches protected Vercel previews.
 // It REPLACES the participant list, so it refuses to run when real people have joined,
 // unless SMOKE_FORCE=1.
 
@@ -29,6 +30,7 @@ const section = (title) => console.log(`\n${title}`);
 
 async function call(path, { method = 'GET', body, sid, admin, lang = 'vi', redirect = 'follow' } = {}) {
   const headers = { 'x-lang': lang };
+  if (process.env.VERCEL_BYPASS) headers['x-vercel-protection-bypass'] = process.env.VERCEL_BYPASS;
   if (body) headers['Content-Type'] = 'application/json';
   if (sid) headers.Cookie = `sid=${sid}`;
   if (admin !== undefined) headers['x-admin-password'] = admin;
@@ -148,10 +150,9 @@ async function main() {
   const same = await call('/api/wishlist', { method: 'PUT', sid: a.sid, body: { wishlist: 'Tất len thật ấm\nSách tô màu\nMóc khoá chim cánh cụt' } });
   check('Saving without changes sends nothing', same.json?.notified === false, JSON.stringify(same.json));
 
-  section('Clean up');
-  const reset = await call('/api/admin/reset-draw', { method: 'POST', admin: ADMIN });
-  check('Draw reset', reset.status === 200);
-  console.log('  ℹ️  The 3 "Smoke" players stay in the list. Remove them on the admin page before the real party.');
+  // The draw is kept so the test letters can still be opened; the next run resets it.
+  console.log('\n  ℹ️  The 3 "Smoke" players and their draw stay on the site so you can open the test letters.');
+  console.log('     Before the real party: admin page → Reset draw, then remove the Smoke players.');
 }
 
 main()
