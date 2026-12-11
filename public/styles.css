@@ -109,7 +109,7 @@ body::after {
   height: 48px;
   display: flex;
   overflow: hidden;
-  z-index: 3;
+  z-index: 2;
   pointer-events: none;
 }
 .lights .bulb {
@@ -148,7 +148,7 @@ body::after {
 
 .page {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   max-width: 1040px;
   margin: 0 auto;
   padding: 60px 18px 170px;
@@ -183,7 +183,7 @@ h1, h2, .festive {
   cursor: pointer;
 }
 .lang-switch button[aria-pressed='true'] { background: var(--green); color: #fff; }
-.lang-corner { position: absolute; top: 22px; right: 18px; z-index: 3; }
+.lang-corner { position: fixed; top: 14px; right: 12px; z-index: 5; }
 
 .title {
   text-align: center;

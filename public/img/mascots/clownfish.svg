@@ -25,7 +25,7 @@
   <ellipse cx="36" cy="74" rx="5" ry="3" fill="#f7a8b0"/>
   <circle cx="104" cy="28" r="5" fill="#d9eef8"/>
   <circle cx="94" cy="16" r="3" fill="#d9eef8"/>
-  <g transform="translate(9 9) rotate(-18 26 40) scale(.85)">
+  <g transform="translate(19 11) rotate(-14 26 40) scale(.8)">
     <path d="M6 37 C10 14 28 2 50 6 C44 14 42 24 44 37 Z" fill="#ee8f90"/>
     <path d="M30 8 C38 4 46 4 50 6 C46 11 44 17 43 24 C40 16 36 11 30 8Z" fill="#e27b7e"/>
     <path d="M1 37 Q26 29 51 37 L51 46 Q26 38 1 46Z" fill="#fff" stroke="#f3e4e1" stroke-width="1.5" stroke-linejoin="round"/>
