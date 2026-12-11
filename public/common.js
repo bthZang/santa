@@ -138,6 +138,7 @@ function startWanderers() {
   const critters = MASCOTS.filter((m) => m.id !== 'santa').map((m) => {
     const el = document.createElement('div');
     el.className = `wanderer${m.swims ? ' swim' : ''}`;
+    el.dataset.mascot = m.id;
     const size = m.swims ? 56 : Math.round(60 + Math.random() * 10);
     el.style.width = el.style.height = `${size}px`;
     const arm = m.id === 'duck'
@@ -202,19 +203,51 @@ function startWanderers() {
     }, 2400);
   }
 
-  // Every 10 s to 1 min the duck stops, windmills its arm and lobs a snowball at another critter.
+  // Every 5–15 s the duck stops, windmills its arm and lobs a snowball at another critter.
   // Whoever gets hit is dizzy (stars, wobbling, no walking) for 5 s.
   const duck = byId('duck');
+  const duckTargets = critters.filter((c) => c !== duck);
   const DIZZY_MS = 5000;
   const nextThrowAt = (now) => now + 5000 + Math.random() * 10000;
   let nextThrow = nextThrowAt(performance.now());
   let snowball = null;
+  let revengeBalls = [];
+  let revengePending = false;
+  let revengeInProgress = false;
+  const snowedCritters = new Set();
   const isDizzy = (c, now) => now < c.dizzyUntil;
+
+  function clearDizzy(c) {
+    c.dizzyToken = (c.dizzyToken || 0) + 1;
+    c.dizzyUntil = 0;
+    c.el.classList.remove('dizzy');
+    c.flip.querySelector('img').src = mascotUrl(c.m.id);
+  }
+
+  function makeDizzy(c, now, duration = DIZZY_MS) {
+    const token = (c.dizzyToken || 0) + 1;
+    c.dizzyToken = token;
+    c.dizzyUntil = now + duration;
+    c.target = null;
+    c.pauseUntil = c.dizzyUntil + 400;
+    c.el.classList.add('dizzy');
+    const img = c.flip.querySelector('img');
+    dizzyUrl(c.m.id).then((url) => {
+      if (c.dizzyToken === token && isDizzy(c, performance.now())) img.src = url;
+    }).catch(() => {});
+    setTimeout(() => {
+      if (c.dizzyToken !== token) return;
+      clearDizzy(c);
+    }, duration);
+  }
 
   function throwSnow(now) {
     const targets = critters.filter((c) => c !== duck && !isDizzy(c, now) && !(now < kissUntil && (c === penguin || c === bear)));
     if (!targets.length) return;
-    const victim = targets[Math.floor(Math.random() * targets.length)];
+    // Hit everyone once before starting a new round, so the group eventually gets its revenge.
+    const fresh = targets.filter((c) => !snowedCritters.has(c.m.id));
+    const pool = fresh.length ? fresh : targets;
+    const victim = pool[Math.floor(Math.random() * pool.length)];
     duck.target = null;
     duck.pauseUntil = now + 1600;
     duck.dir = Math.sign(victim.x - duck.x) || 1;
@@ -242,16 +275,58 @@ function startWanderers() {
     snowball = null;
     for (let i = 0; i < 6; i++) puff('splat', to.x + (Math.random() - 0.5) * 26, to.y + (Math.random() - 0.5) * 16);
     const v = s.victim;
-    v.dizzyUntil = now + DIZZY_MS;
-    v.target = null;
-    v.pauseUntil = v.dizzyUntil + 400;
-    v.el.classList.add('dizzy');
-    const img = v.flip.querySelector('img');
-    dizzyUrl(v.m.id).then((url) => { if (isDizzy(v, performance.now())) img.src = url; }).catch(() => {});
-    setTimeout(() => {
-      v.el.classList.remove('dizzy');
-      img.src = mascotUrl(v.m.id);
-    }, DIZZY_MS);
+    makeDizzy(v, now);
+    snowedCritters.add(v.m.id);
+    if (snowedCritters.size === duckTargets.length && !revengePending) {
+      revengePending = true;
+      setTimeout(() => startRevenge(performance.now()), 900);
+    }
+  }
+
+  // Once the duck has hit everyone, all the victims throw one snowball back at it together.
+  function startRevenge(now) {
+    revengePending = false;
+    revengeInProgress = true;
+    duck.target = null;
+    duck.pauseUntil = now + 10000;
+    const to = { x: duck.x + duck.size / 2, y: duck.y + duck.size * 0.72 };
+    revengeBalls = duckTargets.map((c) => {
+      clearDizzy(c);
+      c.target = null;
+      c.pauseUntil = now + 1800;
+      c.dir = Math.sign(duck.x - c.x) || 1;
+      c.el.classList.add('retaliating');
+      const from = { x: c.x + c.size / 2, y: c.y + c.size * 0.72 };
+      const el = document.createElement('span');
+      el.className = 'snowball revenge';
+      layer.append(el);
+      return {
+        el, from, to,
+        t0: now + 250 + Math.random() * 450,
+        dur: 650 + Math.abs(to.x - from.x) * 0.55,
+        arc: 45 + Math.abs(to.x - from.x) * 0.18,
+      };
+    });
+    setTimeout(() => duckTargets.forEach((c) => c.el.classList.remove('retaliating')), 1100);
+  }
+
+  function flyRevenge(now) {
+    for (const s of revengeBalls) {
+      const p = Math.max(0, Math.min(1, (now - s.t0) / s.dur));
+      const x = s.from.x + (s.to.x - s.from.x) * p;
+      const y = s.from.y + (s.to.y - s.from.y) * p + s.arc * 4 * p * (1 - p);
+      s.el.style.transform = `translate(${x - 7}px, ${-(y - 7)}px) rotate(${p * 540}deg)`;
+      if (p < 1 || s.done) continue;
+      s.done = true;
+      s.el.remove();
+      for (let i = 0; i < 4; i++) puff('splat', s.to.x + (Math.random() - 0.5) * 30, s.to.y + (Math.random() - 0.5) * 20);
+    }
+    if (!revengeBalls.length || revengeBalls.some((s) => !s.done)) return;
+    revengeBalls = [];
+    revengeInProgress = false;
+    snowedCritters.clear();
+    makeDizzy(duck, now, 8000);
+    nextThrow = duck.dizzyUntil + 5000 + Math.random() * 10000;
   }
 
   let last = performance.now();
@@ -261,11 +336,12 @@ function startWanderers() {
     const kissing = now < kissUntil;
     if (!kissing && now >= nextKiss && !isDizzy(penguin, now) && !isDizzy(bear, now) &&
         Math.abs(penguin.x - bear.x) < (penguin.size + bear.size) / 2) kiss(now);
-    if (!snowball && now >= nextThrow) {
+    if (!snowball && !revengePending && !revengeInProgress && now >= nextThrow) {
       nextThrow = nextThrowAt(now);
       if (!isDizzy(duck, now)) throwSnow(now);
     }
     if (snowball) flySnowball(now);
+    if (revengeBalls.length) flyRevenge(now);
 
     for (const c of critters) {
       const maxX = Math.max(0, innerWidth - c.size);

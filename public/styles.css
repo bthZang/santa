@@ -111,8 +111,11 @@ body::after {
 .wanderer .arm svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .wanderer.throwing .arm { opacity: 1; animation: arm-windmill .65s cubic-bezier(.5, 0, .7, 1) forwards; }
 @keyframes arm-windmill { from { transform: rotate(-40deg); } to { transform: rotate(-760deg); } }
+.wanderer.retaliating img { animation: throw-back .55s ease-in-out 2 alternate; transform-origin: 50% 80%; }
+@keyframes throw-back { to { transform: rotate(-14deg) translateY(-5px) scale(1.06); } }
 .wanderers .snowball { position: absolute; left: 0; bottom: 0; width: 14px; height: 14px; border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #fff 55%, #dbe9f3); box-shadow: 0 2px 4px rgba(90, 110, 130, .25); pointer-events: none; }
+.wanderers .snowball.revenge { box-shadow: 0 0 7px rgba(255, 255, 255, .95), 0 2px 4px rgba(90, 110, 130, .25); }
 .wanderers .splat { position: absolute; left: 0; bottom: 0; width: 7px; height: 7px; border-radius: 50%; background: #fff;
   box-shadow: 0 0 3px rgba(150, 180, 200, .6); pointer-events: none; animation: splat .6s ease-out forwards; }
 @keyframes splat { to { opacity: 0; scale: .4; translate: calc((var(--r, .5) - .5) * 30px) 14px; } }
