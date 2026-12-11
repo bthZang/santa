@@ -23,6 +23,8 @@ app.set('trust proxy', true);
 app.use(express.json({ limit: '4mb' }));
 app.use(express.static('public'));
 app.use('/uploads', express.static(store.UPLOAD_DIR, { maxAge: '7d' }));
+// On Vercel, public/ lives on the CDN and the function never sees it, so send the home page there.
+app.get('/', (req, res) => res.redirect('/index.html'));
 
 // Each dynamic request loads the database, runs, then saves, all while holding the lock.
 app.use(['/api', '/auth', '/m'], async (req, res, next) => {
