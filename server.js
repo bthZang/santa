@@ -434,7 +434,7 @@ const MISSION = {
     sealedText: 'Trang này chỉ dành cho <b>{name}</b> thôi. Nếu bạn không phải {name} thì đóng lại giúp mình, đừng nhìn trộm nha!',
     open: 'Mình là {name}, mở nhiệm vụ',
     secretTitle: 'Nhiệm vụ bí mật của {name}',
-    heading: 'Junior Santa {name}',
+    heading: 'Santa tập sự {name}',
     giftee: 'Bạn sẽ tặng quà cho',
     prepare: 'Chuẩn bị một món quà thật xịn{budget} và giữ bí mật tới ngày tiệc nha!',
     budget: ' (ngân sách: {budget})',

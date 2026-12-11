@@ -1,6 +1,6 @@
 // Vietnamese is the default. The choice is sent with every API call (x-lang header),
 // and the server remembers it so the mission email goes out in the same language.
-// Vietnamese copy keeps the game's English names (Junior Santa, Senior Santa, Secret Santa, wish list).
+// Vietnamese copy keeps the game's English names (Senior Santa, Secret Santa, Wish list); Junior Santa becomes "Santa tập sự".
 const STRINGS = {
   vi: {
     'mascot.penguin': 'Noot noot! Giáng sinh vui vẻ!',
@@ -12,7 +12,7 @@ const STRINGS = {
     'mascot.polarbear': 'Ôm gấu một cái cho ấm nè!',
 
     'home.title': 'Secret Santa · Xưởng quà Bắc Cực',
-    'home.checkin': 'Junior Santa điểm danh',
+    'home.checkin': 'Santa tập sự điểm danh',
     'home.email': 'Email của bạn',
     'home.emailHint': 'Hãy đăng nhập để chọn <i>Bí mật</i> của bạn<br><i>(lưu ý chỉ dùng 1 email thôi nhá)</i>',
     'home.continue': 'Tiếp tục',
@@ -31,16 +31,15 @@ const STRINGS = {
 
     'spin.title': 'Vòng quay Secret Santa',
     'spin.logout': 'Đăng xuất',
-    'spin.junior': 'Junior Santa {name}',
-    'spin.heading': 'Vòng Quay Trao Quà',
-    'spin.ready': 'Sẵn sàng chưa, Junior Santa?',
-    'spin.readyText': 'Trên vòng quay có đủ mặt mọi người. Senior Santa đã yểm bùa để ai cũng có quà, không ai bị trùng, và chỉ mình bạn biết bạn quay trúng ai.',
+    'spin.junior': 'Santa tập sự {name}',
+    'spin.heading': 'Vòng Quay Số Phận',
+    'spin.ready': 'Sẵn sàng chưa, Santa tập sự?',
     'spin.spin': 'QUAY',
     'spin.spinning': 'Đang quay…',
     'spin.progress': '{done}/{total} người đã quay',
     'spin.onWheel': '{n} người trên vòng quay',
     'spin.yourGiftee': 'Bạn sẽ tặng quà cho',
-    'spin.dear': 'Gửi Junior Santa {name},',
+    'spin.dear': 'Gửi Santa tập sự {name},',
     'spin.letter': 'Chào mừng bạn đến với <b>{event}</b>! Senior Santa đây. Nhiệm vụ của bạn là chuẩn bị một món quà thật xịn cho <b>{receiver}</b> và giữ bí mật tới ngày tiệc nhé. Cả hội chim cánh cụt, vịt, rái cá, mèo, cá hề và gấu Bắc Cực đều đang trông vào bạn đó!',
     'spin.sign': 'Ho ho ho, Senior Santa',
     'spin.stamp': 'BẮC CỰC',
@@ -106,12 +105,11 @@ const STRINGS = {
     'home.confirmNo': 'Pick again',
     'home.error': 'Something went wrong. Please try again.',
 
-    'spin.title': 'Spin the Wheel of Giving · Secret Santa',
+    'spin.title': 'Spin the Wheel of Fate · Secret Santa',
     'spin.logout': 'Log out',
     'spin.junior': 'Junior Santa {name}',
-    'spin.heading': 'The Wheel of Giving',
+    'spin.heading': 'The Wheel of Fate',
     'spin.ready': 'Ready, Junior Santa?',
-    'spin.readyText': "Every Santa is on your wheel. Senior Santa's magic makes sure nobody gets two gifts and nobody gets forgotten, and only you will know who you got.",
     'spin.spin': 'SPIN',
     'spin.spinning': 'Spinning…',
     'spin.progress': '{done} of {total} Santas have spun',
