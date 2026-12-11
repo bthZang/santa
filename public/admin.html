@@ -138,7 +138,7 @@
   </div>
 
   <script type="module">
-    import { MASCOTS, mascotUrl, renderMascots, startSnow, api, avatarEl, toast, resizePhoto } from '/common.js';
+    import { MASCOTS, mascotUrl, renderMascots, startSnow, api, avatarEl, toast, resizePhoto, confirmDialog } from '/common.js';
 
     renderMascots(document.getElementById('mascots'));
     startSnow();
@@ -331,13 +331,19 @@
       }
     });
 
-    $('qty-btn').addEventListener('click', () => {
+    $('qty-btn').addEventListener('click', async () => {
       const n = Math.max(0, Math.min(200, Number($('qty').value) || 0));
       $('qty').value = n;
       dirty = true;
       if (n < rows.length) {
         const dropping = rows.slice(n).filter((r) => r.name || r.email).length;
-        if (dropping && !confirm(`This removes the last ${rows.length - n} row(s), including ${dropping} filled in. Continue?`)) return;
+        if (dropping && !(await confirmDialog({
+          title: 'Remove rows?',
+          text: `This removes the last ${rows.length - n} row(s), including ${dropping} filled in.`,
+          ok: 'Remove',
+          cancel: 'Keep them',
+          danger: true,
+        }))) return;
         rows = rows.slice(0, n);
       }
       while (rows.length < n) rows.push({ name: '', email: '', photo: null });
@@ -406,7 +412,14 @@
     });
 
     $('reset-draw').addEventListener('click', async () => {
-      if (!confirm('Reset the draw? Everyone will need to spin the wheel again.')) return;
+      const sure = await confirmDialog({
+        title: 'Reset the draw?',
+        text: 'Everyone will need to spin the wheel again.',
+        ok: 'Reset',
+        cancel: 'Cancel',
+        danger: true,
+      });
+      if (!sure) return;
       try {
         applyState(await admin('/api/admin/reset-draw', { method: 'POST' }), true);
         toast('The draw has been reset.');

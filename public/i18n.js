@@ -24,6 +24,9 @@ const STRINGS = {
     'home.expired': 'Link này hết hạn mất rồi. Bạn nhập email bên dưới để vào lại nha.',
     'home.taken': 'có người chọn rồi',
     'home.confirm': 'Bạn là {name} đúng không? Chọn rồi là không đổi được đâu nha.',
+    'home.confirmTitle': 'Đây là bạn phải không?',
+    'home.confirmYes': 'Đúng, là mình',
+    'home.confirmNo': 'Chọn lại',
     'home.error': 'Ơ, có gì đó trục trặc rồi. Bạn thử lại giúp mình nhé.',
 
     'spin.title': 'Vòng quay Secret Santa',
@@ -98,6 +101,9 @@ const STRINGS = {
     'home.expired': 'That link has melted. Just enter your email below.',
     'home.taken': 'already taken',
     'home.confirm': 'Are you {name}? You cannot change this later.',
+    'home.confirmTitle': 'Is this you?',
+    'home.confirmYes': "Yes, that's me",
+    'home.confirmNo': 'Pick again',
     'home.error': 'Something went wrong. Please try again.',
 
     'spin.title': 'Spin the Wheel of Giving · Secret Santa',

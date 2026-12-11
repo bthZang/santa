@@ -461,6 +461,11 @@ input:disabled { background: #f8f2f0; color: #aaa09c; }
   animation: fade .3s;
 }
 .modal .card { max-width: 480px; width: 100%; text-align: center; animation: pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+.confirm-card { max-width: 400px !important; }
+.confirm-card h2 { margin: 6px 0 8px; }
+.confirm-card p { margin: 0 0 20px; color: var(--muted, #8a817d); line-height: 1.55; }
+.confirm-card .confirm-pic { width: 84px; height: 84px; margin: 0 auto 6px; display: block; }
+.confirm-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { transform: scale(.5); opacity: 0; } }
 

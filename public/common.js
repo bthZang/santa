@@ -577,6 +577,53 @@ export function fallbackMascot(id = '') {
   return mascotUrl(MASCOTS[h % MASCOTS.length].id);
 }
 
+// The site's own confirm popup, so it matches the rest of the page instead of the browser's grey box.
+// Resolves to true for the OK button, false for cancel, the backdrop or Escape.
+export function confirmDialog({ title, text, ok, cancel, image, danger = false }) {
+  return new Promise((resolve) => {
+    const modal = document.createElement('div');
+    modal.className = 'modal confirm-modal';
+    const card = document.createElement('div');
+    card.className = 'card confirm-card';
+    card.setAttribute('role', 'alertdialog');
+    card.setAttribute('aria-modal', 'true');
+    if (image) {
+      image.classList.add('confirm-pic');
+      card.append(image);
+    }
+    const h = document.createElement('h2');
+    h.textContent = title;
+    const p = document.createElement('p');
+    p.textContent = text;
+    const actions = document.createElement('div');
+    actions.className = 'confirm-actions';
+    const no = document.createElement('button');
+    no.type = 'button';
+    no.className = 'btn ghost';
+    no.textContent = cancel;
+    const yes = document.createElement('button');
+    yes.type = 'button';
+    yes.className = `btn${danger ? '' : ' green'}`;
+    yes.textContent = ok;
+    actions.append(no, yes);
+    card.append(h, p, actions);
+    modal.append(card);
+
+    const done = (answer) => {
+      removeEventListener('keydown', onKey);
+      modal.remove();
+      resolve(answer);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') done(false); };
+    yes.addEventListener('click', () => done(true));
+    no.addEventListener('click', () => done(false));
+    modal.addEventListener('click', (e) => { if (e.target === modal) done(false); });
+    addEventListener('keydown', onKey);
+    document.body.append(modal);
+    yes.focus();
+  });
+}
+
 export function avatarEl(person, cls = '') {
   const img = document.createElement('img');
   img.className = `avatar ${cls}`;

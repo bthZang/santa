@@ -47,7 +47,7 @@
   </main>
 
   <script type="module">
-    import { renderMascots, startSnow, api, avatarEl } from '/common.js';
+    import { renderMascots, startSnow, api, avatarEl, confirmDialog } from '/common.js';
     import { t, applyI18n, langSwitch, onLangChange } from '/i18n.js';
     applyI18n();
     document.getElementById('lang').append(langSwitch());
@@ -97,7 +97,14 @@
     }
 
     async function claim(c, btn) {
-      if (!confirm(t('home.confirm', { name: c.name }))) return;
+      const sure = await confirmDialog({
+        title: t('home.confirmTitle'),
+        text: t('home.confirm', { name: c.name }),
+        ok: t('home.confirmYes'),
+        cancel: t('home.confirmNo'),
+        image: avatarEl(c),
+      });
+      if (!sure) return;
       btn.disabled = true;
       try {
         const r = await api('/api/join', { method: 'POST', body: { email: $('email').value, characterId: c.id } });
