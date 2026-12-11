@@ -26,6 +26,7 @@
     .avatar-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
     .remove { background: none; border: 0; font-size: 22px; cursor: pointer; color: #b0a89a; }
     .remove:hover { color: var(--red); }
+    .remove:disabled { opacity: .3; cursor: not-allowed; color: #b0a89a; }
     .qty { display: flex; gap: 10px; align-items: end; }
     .qty input { width: 110px; }
     table { width: 100%; border-collapse: collapse; }
@@ -87,7 +88,8 @@
           </div>
         </div>
         <div id="locked" class="notice info hidden">
-          The draw has started. You can still add people or fix names and photos, but nobody can be removed until you reset the draw.
+          The draw has started. You can still add people, fix names and photos, and remove anyone who has not spun yet.
+          People who already spun stay until you reset the draw.
         </div>
         <p class="muted">Add everyone's name and photo (click the circle). Email is optional: the first time someone visits the home page, they enter their email and tap their own character.</p>
         <div class="people" id="people"></div>
@@ -261,7 +263,13 @@
         div.append(num, photo, name, email, rm);
         wrap.append(div);
       });
-      if (state?.drawStarted) rows.forEach((r, i) => { if (r.id) wrap.children[i].querySelector('.remove').disabled = true; });
+      const spun = new Set((state?.participants || []).filter((p) => p.hasSpun).map((p) => p.id));
+      rows.forEach((r, i) => {
+        if (!spun.has(r.id)) return;
+        const rm = wrap.children[i].querySelector('.remove');
+        rm.disabled = true;
+        rm.title = 'Already spun, so they cannot be removed';
+      });
     }
 
     function renderStatus() {

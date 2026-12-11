@@ -116,7 +116,7 @@ const STRINGS = {
     'spin.onWheel': '{n} Santas on your wheel',
     'spin.yourGiftee': 'Your secret giftee',
     'spin.dear': 'Dear Junior Santa {name},',
-    'spin.letter': 'Welcome to <b>{event}</b>! Senior Santa here. Your mission is to prepare a wonderful gift for <b>{receiver}</b> and keep it a secret until the party. The penguins, ducks, otters, cats, clownfish and polar bears are counting on you!',
+    'spin.letter': 'Welcome to <b>{event}</b>! I\'m Senior Santa. Your mission is to prepare a wonderful gift for <b>{receiver}</b> and keep it a secret until the party. The penguins, ducks, otters, cats, clownfish and polar bears are counting on you!',
     'spin.sign': 'Ho ho ho, Senior Santa',
     'spin.stamp': 'NORTH POLE',
     'spin.when': 'When:',

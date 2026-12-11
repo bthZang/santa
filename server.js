@@ -187,6 +187,26 @@ function spliceIn(late) {
   return g;
 }
 
+// Senior Santa removed someone who had not spun yet, but `giver` had already drawn them.
+// The giver silently gets a new giftee and a "change of plans" letter; the admin never learns who.
+// Returns everyone whose giftee changed.
+function reassignOrphan(giver) {
+  giver.receiverId = null;
+  const candidates = candidatesFor(giver.id);
+  if (candidates.length) {
+    const safe = candidates.filter((c) => isSafePick(giver.id, c.id));
+    const pool = safe.length ? safe : candidates;
+    giver.receiverId = pool[crypto.randomInt(pool.length)].id;
+    giver.reassignedAt = new Date().toISOString();
+    return [giver];
+  }
+  // Everyone else is already taken, so the giver joins an existing pair, like a late arrival.
+  const other = spliceIn(giver);
+  if (!other) return [];
+  giver.reassignedAt = new Date().toISOString();
+  return [giver, other];
+}
+
 // The letter only carries a QR code / short link, so the sender's "Sent" folder never shows a name.
 function createMissionLink(giver) {
   for (const [k, v] of Object.entries(db().missionLinks)) if (v.pid === giver.id) delete db().missionLinks[k];
@@ -572,7 +592,7 @@ app.put('/api/admin/event', requireAdmin, (req, res) => {
 
 // Senior Santa owns the list of names and photos. Emails are optional here:
 // each person links their own email the first time they pick their character.
-// Once the draw has started people can still be added or renamed, but nobody can be removed.
+// Once the draw has started people can still be added or renamed, and anyone who has not spun can be removed.
 app.put('/api/admin/participants', requireAdmin, async (req, res) => {
   const input = Array.isArray(req.body?.participants) ? req.body.participants : [];
   if (input.length < 2) return res.status(400).json({ error: 'Secret Santa needs at least 2 people.' });
@@ -612,8 +632,9 @@ app.put('/api/admin/participants', requireAdmin, async (req, res) => {
   }
 
   const keep = new Set(next.map((p) => p.id));
-  if (progress().done > 0 && db().participants.some((p) => !keep.has(p.id))) {
-    return res.status(409).json({ error: 'The draw has started, so nobody can be removed. Reset the draw first.' });
+  const removedSpun = db().participants.filter((p) => !keep.has(p.id) && p.receiverId);
+  if (removedSpun.length) {
+    return res.status(409).json({ error: `${removedSpun.map((p) => p.name).join(', ')} already spun, so they cannot be removed. Reset the draw first.` });
   }
   const keepPhotos = new Set(next.map((p) => p.photo).filter(Boolean));
   for (const old of db().participants) if (old.photo && !keepPhotos.has(old.photo)) await store.deletePhoto(old.photo);
@@ -624,7 +645,15 @@ app.put('/api/admin/participants', requireAdmin, async (req, res) => {
   }
 
   db().participants = next;
+  const removed = [...byId.keys()].filter((id) => !keep.has(id));
+  db().mailQueue = db().mailQueue.filter((q) => keep.has(q.pid));
+  for (const [k, v] of Object.entries(db().missionLinks)) if (removed.includes(v.pid) || removed.includes(v.receiverId)) delete db().missionLinks[k];
+  for (const giver of next.filter((p) => p.receiverId && !keep.has(p.receiverId))) {
+    for (const changed of reassignOrphan(giver)) queueMail(changed, { updated: true });
+  }
   store.save();
+  // Send the "change of plans" letters now; a serverless function may stop once it has answered.
+  if (db().mailQueue.length) await drainMail();
   res.json(adminState());
 });
 
