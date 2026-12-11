@@ -71,9 +71,10 @@ async function main() {
     bad('Site has no real players', `${real.length} real people already joined here. This test would replace them, so it stopped. Use a staging site (or SMOKE_FORCE=1 if you are sure).`);
     return;
   }
+  // The previous run's draw is still there, and people cannot be removed while a draw is running.
+  await call('/api/admin/reset-draw', { method: 'POST', admin: ADMIN });
   const saved = await call('/api/admin/participants', { method: 'PUT', admin: ADMIN, body: { participants: PEOPLE.map((name) => ({ name })) } });
   check('Senior Santa can set up 3 players', saved.status === 200 && saved.json.participants.length === 3, saved.text.slice(0, 200));
-  await call('/api/admin/reset-draw', { method: 'POST', admin: ADMIN });
   const chars = saved.json.participants;
 
   section('Junior Santas join');
