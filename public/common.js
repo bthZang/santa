@@ -118,7 +118,7 @@ function dizzyUrl(id) {
           const d = (size * i) / 39;
           return `${(Number(cx) + Math.cos(a) * d).toFixed(2)} ${(Number(cy) + Math.sin(a) * d).toFixed(2)}`;
         });
-        return `<path class="spiral" d="M${pts.join(' L')}" fill="none" stroke="#4a3b38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+        return `<path class="spiral" d="M${pts.join(' L')}" fill="none" stroke="#4a3b38" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>`;
       }).join('');
       const style = '<style>.open,.happy{display:none!important}.spiral{transform-box:fill-box;transform-origin:center;animation:spin 1.2s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}</style>';
       return URL.createObjectURL(new Blob([svg.replace('</svg>', `${style}${spirals}</svg>`)], { type: 'image/svg+xml' }));
@@ -206,7 +206,7 @@ function startWanderers() {
   // Whoever gets hit is dizzy (stars, wobbling, no walking) for 5 s.
   const duck = byId('duck');
   const DIZZY_MS = 5000;
-  const nextThrowAt = (now) => now + 10000 + Math.random() * 50000;
+  const nextThrowAt = (now) => now + 5000 + Math.random() * 10000;
   let nextThrow = nextThrowAt(performance.now());
   let snowball = null;
   const isDizzy = (c, now) => now < c.dizzyUntil;
