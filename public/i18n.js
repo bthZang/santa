@@ -77,6 +77,9 @@ const STRINGS = {
     'spin.hoho': 'Ho ho ho!',
     'spin.spoken': 'Vòng quay đã chọn! Bạn sẽ là Secret Santa của…',
     'spin.accept': 'Nhận nhiệm vụ',
+    'spin.doneTitle': 'Bạn quay xong rồi!',
+    'spin.doneText': '<i>Bí mật</i> của bạn đã được gửi qua email. Mở email ở chỗ kín đáo để xem nhiệm vụ nha, đừng để ai nhìn trộm!',
+    'spin.doneBtn': 'Đã quay ✓',
   },
   en: {
     'mascot.penguin': 'Noot noot! Merry Xmas!',
@@ -153,6 +156,9 @@ const STRINGS = {
     'spin.hoho': 'Ho ho ho!',
     'spin.spoken': 'The wheel has spoken. You are the Secret Santa for…',
     'spin.accept': 'Accept my mission',
+    'spin.doneTitle': 'You have spun!',
+    'spin.doneText': 'Your <i>Secret</i> has been sent to your email. Open it somewhere private to see your mission, no peeking allowed!',
+    'spin.doneBtn': 'Spun ✓',
   },
 };
 

@@ -70,6 +70,7 @@
     .mail-note { margin-top: 18px; padding: 12px 16px; border-radius: 14px; background: var(--green-soft); color: var(--mint-text); font-weight: 700; line-height: 1.5; }
     .mail-note.sending { background: #fff6e6; color: #a8792c; }
     .mail-note.failed { background: var(--red-soft); color: var(--rose-text); }
+    .wheel-wrap.locked { opacity: .7; filter: saturate(.6); }
     .joined { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 18px 0 8px; }
     .joined figure { margin: 0; width: 72px; font-size: 13px; font-weight: 700; }
     .joined .avatar { width: 60px; height: 60px; }
@@ -94,35 +95,17 @@
     <section id="spin-view" class="stage hidden">
       <div class="wheel-wrap"><canvas id="wheel"></canvas></div>
       <div class="card side">
-        <h2 data-i18n="spin.ready">Ready, Junior Santa?</h2>
+        <h2 id="side-title" data-i18n="spin.ready">Ready, Junior Santa?</h2>
         <div class="muted"><span id="progress-text"></span></div>
         <div class="progress"><div id="progress-bar" style="width:0"></div></div>
         <p class="muted" id="left-text"></p>
         <button class="btn block" id="spin-btn" style="font-size:22px;margin-top:10px" data-i18n="spin.spin">SPIN</button>
         <div id="spin-msg"></div>
-      </div>
-    </section>
-
-    <section id="result-view" class="card narrow result hidden" style="max-width:620px">
-      <h2 data-i18n="spin.yourGiftee">Your secret giftee</h2>
-      <div id="result-avatar"></div>
-      <div class="name" id="result-name"></div>
-      <div class="letter">
-        <div class="paper">
-          <div class="stamp" data-i18n="spin.stamp">NORTH POLE</div>
-          <p class="greeting"><b id="letter-dear"></b></p>
-          <p id="letter-body"></p>
-          <ul class="facts" id="facts"></ul>
-          <p class="sign" data-i18n="spin.sign">Ho ho ho, Senior Santa</p>
+        <div id="done-box" class="hidden">
+          <div class="mail-note hidden" id="mail-note" style="margin-top:12px"></div>
+          <p style="margin-top:12px"><button class="btn ghost small" id="resend" data-i18n="spin.resend">Resend my mission email</button></p>
         </div>
       </div>
-      <div class="giftee-wish">
-        <h3 id="giftee-wish-title"></h3>
-        <ul id="giftee-wish-list"></ul>
-        <p class="muted hidden" id="giftee-wish-empty"></p>
-      </div>
-      <div class="mail-note hidden" id="mail-note"></div>
-      <p style="margin-top:12px"><button class="btn ghost small" id="resend" data-i18n="spin.resend">Resend my mission email</button></p>
     </section>
 
     <section id="wait-view" class="card narrow center hidden" style="max-width:620px">
@@ -174,7 +157,7 @@
 
   <script type="module">
     import { renderMascots, startSnow, api, avatarEl, confetti, toast } from '/common.js';
-    import { t, tHtml, applyI18n, langSwitch, onLangChange } from '/i18n.js';
+    import { t, applyI18n, langSwitch, onLangChange } from '/i18n.js';
     import { Wheel } from '/wheel.js';
 
     applyI18n();
@@ -193,48 +176,24 @@
     }
 
     function showOnly(id) {
-      for (const v of ['spin-view', 'result-view', 'wait-view', 'empty-view']) $(v).classList.toggle('hidden', v !== id);
+      for (const v of ['spin-view', 'wait-view', 'empty-view']) $(v).classList.toggle('hidden', v !== id);
     }
 
-    function renderResult(receiver) {
-      const ev = state.event;
-      $('result-avatar').replaceChildren(avatarEl(receiver, 'big'));
-      $('result-name').textContent = receiver.name;
-      $('letter-dear').textContent = t('spin.dear', { name: state.me.name });
-      $('letter-body').innerHTML = tHtml('spin.letter', { event: ev.name, receiver: receiver.name });
-      const facts = [['spin.when', ev.date], ['spin.where', ev.location], ['spin.budget', ev.budget], ['spin.note', ev.note]];
-      $('facts').replaceChildren(...facts.filter(([, v]) => v).map(([key, v]) => {
-        const li = document.createElement('li');
-        const b = document.createElement('b');
-        b.textContent = `${t(key)} `;
-        li.append(b, v);
-        return li;
-      }));
-      renderGifteeWish(receiver);
-      showOnly('result-view');
-    }
-
-    function renderGifteeWish(receiver) {
-      $('giftee-wish-title').textContent = t('spin.gifteeWish', { name: receiver.name });
-      const items = (receiver.wishlist || '').split('\n').filter(Boolean);
-      $('giftee-wish-list').replaceChildren(...items.map((line) => {
-        const li = document.createElement('li');
-        let last = 0;
-        for (const m of line.matchAll(/https?:\/\/\S+/g)) {
-          li.append(line.slice(last, m.index));
-          const a = document.createElement('a');
-          a.href = m[0];
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.textContent = m[0];
-          li.append(a);
-          last = m.index + m[0].length;
-        }
-        li.append(line.slice(last));
-        return li;
-      }));
-      $('giftee-wish-empty').textContent = t('spin.gifteeWishEmpty', { name: receiver.name });
-      $('giftee-wish-empty').classList.toggle('hidden', items.length > 0);
+    // After spinning, the page never shows the giftee again (someone could be looking over your shoulder):
+    // it is only in the mission email. The wheel stays on screen, locked.
+    function showDone() {
+      const others = state.joined.filter((p) => p.id !== state.me.id);
+      // The pointer rests on a line between two people, so it never points at the real giftee.
+      wheel.rot = -Math.PI / 2 - Math.floor(Math.random() * others.length) * ((Math.PI * 2) / Math.max(1, others.length));
+      wheel.setItems(others);
+      $('wheel').parentElement.classList.add('locked');
+      $('side-title').textContent = t('spin.doneTitle');
+      $('left-text').innerHTML = t('spin.doneText');
+      $('spin-btn').disabled = true;
+      $('spin-btn').textContent = t('spin.doneBtn');
+      $('done-box').classList.remove('hidden');
+      showOnly('spin-view');
+      wheel.resize();
     }
 
     // Everyone has to either write wishes or choose "later" once; after that the floating button reopens the popup.
@@ -434,7 +393,7 @@
       fillMyWish();
 
       if (state.receiver) {
-        renderResult(state.receiver);
+        if ($('reveal').classList.contains('hidden')) showDone();
         return watchMail(state.mail);
       }
       if (!state.wheel.open) {
@@ -487,7 +446,8 @@
 
     $('reveal-ok').addEventListener('click', () => {
       $('reveal').classList.add('hidden');
-      renderResult(state.receiver);
+      spinning = false;
+      showDone();
     });
 
     $('resend').addEventListener('click', async () => {
@@ -519,11 +479,6 @@
     });
 
     setInterval(() => { if (!spinning && state && !state.receiver) load(); }, 5000);
-    setInterval(async () => {
-      if (!state?.receiver || !$('reveal').classList.contains('hidden')) return;
-      const s = await api('/api/me').catch(() => null);
-      if (s?.receiver) { state.receiver = s.receiver; renderGifteeWish(s.receiver); }
-    }, 20000);
     load();
   </script>
 </body>
